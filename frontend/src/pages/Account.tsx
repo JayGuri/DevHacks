@@ -1,3 +1,4 @@
+import { Bot } from "../Bot";
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { api, useAction, type User } from "../api";
@@ -21,6 +22,8 @@ export function Account({ mode }: { mode: "signin" | "signup" }) {
   const bind = (key: keyof typeof form) => ({ value: form[key], required: true, onChange: (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value }) });
   const suffix = query.size ? `?${query}` : "";
   return (
+    <div className="gate">
+    <div className="crowd"><Bot paint="mint" size={104} /><Bot paint="blue" size={128} /><Bot paint="red" size={104} /></div>
     <div className="auth sheet stack">
       <h1>{joining ? "Create an account" : "Sign in"}</h1>
       {joining && user?.guest && <p>Your guest projects and runs move to the new account.</p>}
@@ -34,6 +37,7 @@ export function Account({ mode }: { mode: "signin" | "signup" }) {
         <button className="button" disabled={submit.busy}>{joining ? "Create account" : "Sign in"}</button>
       </form>
       <p>{joining ? <>Have an account? <Link to={`/signin${suffix}`}>Sign in</Link></> : <>New here? <Link to={`/signup${suffix}`}>Create an account</Link></>}</p>
+    </div>
     </div>
   );
 }

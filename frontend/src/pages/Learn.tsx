@@ -1,15 +1,34 @@
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router";
+import { useRecording } from "../arena/recording";
 import benchmarks from "../benchmarks.json";
 import { AGGREGATORS, ATTACKS, percent, plural } from "../format";
 import { useTitle } from "../ui";
 
+const Arena = lazy(() => import("../arena/Arena"));
 const data = benchmarks.digits;
+
+function Recorded() {
+  const { nodes, events, playing, toggle } = useRecording();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []); // browsers only; the prerendered page has no 3D
+  if (!mounted || !nodes) return <div className="ring waiting" />;
+  return (
+    <Suspense fallback={<div className="ring waiting" />}>
+      <div className="ring">
+        <Arena nodes={nodes} events={events} shield twin chapter="run" paused={!playing} />
+        <button className="button quiet small scene-pause" onClick={toggle}>{playing ? "Pause" : "Play"}</button>
+      </div>
+    </Suspense>
+  );
+}
 
 export default function Learn() {
   useTitle("How asynchronous, attack-resistant federated learning works");
   return (
     <article className="read">
       <h1>How it works</h1>
+      <Recorded />
       <p>Federated learning trains one shared model on data that never leaves the devices holding it. Each device downloads the model, trains on its own examples and sends back only the change in weights. A server averages the changes and the cycle repeats.</p>
       <p>That leaves two problems. Devices run at different speeds, so waiting for everyone means waiting for the slowest. And the server can't see the data, so it can't tell an honest change from a harmful one just by asking.</p>
 

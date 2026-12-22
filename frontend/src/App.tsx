@@ -79,6 +79,7 @@ function Notices() {
 
 function Header() {
   const { user, setUser, pending } = useSession();
+  const { pathname } = useLocation();
   const go = useNavigate();
   const leave = async () => {
     await api("POST", "/auth/logout");
@@ -86,7 +87,7 @@ function Header() {
     void go("/");
   };
   return (
-    <header className="top">
+    <header className={pathname === "/" ? "top over" : "top"}>
       <div>
         <Link to="/" className="brand"><img src="/icon.svg" alt="" width="30" height="30" style={{ borderRadius: 7, outline: "1px solid #ffffff55" }} />ARFL</Link>
         <nav aria-label="Main">
@@ -133,7 +134,7 @@ function Pages({ failed, retry }: { failed?: ApiError; retry: () => void }) {
     return <main id="main">{failed ? <div className="empty"><h1>ARFL is not answering</h1><p>{failed.message}</p><button className="button" onClick={retry}>Try again</button></div> : <Loading what="ARFL" />}</main>;
   }
   return (
-    <main id="main">
+    <main id="main" className={pathname === "/" ? "bleed" : undefined}>
       <Boundary key={pathname}>
         <Suspense fallback={<Loading what="page" />}>
           <Routes>

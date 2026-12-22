@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, lazy, Suspense } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { api, isActive, useAction, useApi, useRun, type ControlEvent, type NodeInfo, type RoundEvent, type Run, type RunConfig, type UpdateEvent } from "../api";
 import { AccuracyChart, type Series } from "../charts/AccuracyChart";
@@ -111,6 +111,8 @@ function Outcome({ run, last, detecting }: { run: Run; last?: RoundEvent; detect
   );
 }
 
+const Arena = lazy(() => import("../arena/Arena"));
+
 export default function RunPage() {
   const { id = "" } = useParams();
   const { run, error, connected, gone, reload } = useRun(id);
@@ -173,6 +175,16 @@ export default function RunPage() {
       {active && !connected && <p className="note" role="status">Connection lost. Reconnecting; training carries on without you.</p>}
       {run.note && <p className="note">{run.note}</p>}
 
+      {run.nodes.length > 0 && (
+        <Suspense fallback={<div className="ring" />}>
+          <div className="ring">
+            <Arena nodes={run.nodes} events={run.events} task={c.task} shield={now.detection && !c.privacy} twin={!c.privacy} chapter="run" paused={run.status === "paused"} won={run.status === "finished" && (last?.accuracy ?? 0) > 0.6} selected={picked} onSelect={(n) => setPicked(n === picked ? null : n)} />
+            <p className="ring-note">{active ? "Live. Select a robot to see its updates." : "Select a robot to see its updates."}</p>
+          </div>
+        </Suspense>
+      )}
+      {node && <NodePanel key={node.id} node={node} run={run} samples={samples} />}
+
       <section className="sheet">
         <header><h2>{c.task === "digits" ? "Digits recognised correctly" : "Next letters predicted correctly"}</h2>{!c.privacy && <p className="soft">Dashed: the same devices, data and attack, with nothing checked or capped.</p>}</header>
         <AccuracyChart label="Accuracy by round" rounds={c.rounds} series={series} marks={controls.map((e) => ({ round: e.round, text: describe(e, run.nodes) }))} />
@@ -188,7 +200,6 @@ export default function RunPage() {
             <header><h2>Who sent what, and when</h2><p className="soft">A bar that crosses three lines arrived three rounds late. Select a device for detail.</p></header>
             {run.nodes.length ? <Timetable nodes={run.nodes} events={run.events} live={active} selected={picked} onSelect={(n) => setPicked(n === picked ? null : n)} /> : <p className="soft">Devices appear when training starts.</p>}
           </section>
-          {node && <NodePanel key={node.id} node={node} run={run} samples={samples} />}
         </div>
         <div className={lead && active ? "stack" : "fields"}>
           {lead && active && <Defence run={run} now={now} />}

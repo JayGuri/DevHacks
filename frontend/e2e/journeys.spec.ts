@@ -43,7 +43,7 @@ test("a guest starts a run, trains in the browser, steers it and tries the model
   page.on("pageerror", (e) => problems.push(e.message));
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Start a run now" }).click();
+  await page.getByRole("button", { name: "Start a run now" }).first().click();
   await expect(page.getByText(/Round [2-9] of 40/)).toBeVisible({ timeout: 40_000 });
 
   for (const digit of Object.keys(DIGITS)) {
@@ -180,7 +180,7 @@ test("the live view recovers from a proxy error, and says so when access is lost
 
 test("the keyboard alone is enough to take part and read a verdict", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Start a run now" }).press("Enter");
+  await page.getByRole("button", { name: "Start a run now" }).first().press("Enter");
   await expect(page.getByText(/Round [1-9] of 40/)).toBeVisible({ timeout: 40_000 });
   await page.getByRole("button", { name: "Take part" }).press("Enter");
   await page.getByRole("button", { name: "Add five sample digits" }).press("Enter");
@@ -226,7 +226,7 @@ test("a tapped update explains itself without pushing a phone page sideways", as
 test("the front page still works when the recording cannot load", async ({ page }) => {
   await page.route("**/demo.json", (route) => route.fulfill({ status: 503, body: "down" }));
   await page.goto("/");
-  await expect(page.getByRole("button", { name: "Start a run now" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start a run now" }).first()).toBeVisible();
   await expect(page.locator(".replay")).toHaveCount(0);
 });
 
@@ -237,7 +237,7 @@ test("public pages show at once while the server sleeps, and a run starts when i
   await page.goto("/learn");
   await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
   await page.goto("/");
-  await page.getByRole("button", { name: "Start a run now" }).click();
+  await page.getByRole("button", { name: "Start a run now" }).first().click();
   await expect(page.getByText("The training server sleeps")).toBeVisible();
   wake();
   await page.waitForURL(/runs/);

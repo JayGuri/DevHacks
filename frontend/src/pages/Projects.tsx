@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { api, useAction, useApi, type ProjectCard } from "../api";
+import { Bot, paintFor } from "../Bot";
 import { plural } from "../format";
 import { Dialog, Field, Loading, Problem, useSession, useTitle } from "../ui";
 
@@ -36,7 +37,8 @@ function JoinByCode() {
 }
 
 const Row = ({ p }: { p: ProjectCard }) => (
-  <li>
+  <li className={paintFor(p.id)}>
+    <Bot paint={paintFor(p.id)} size={64} />
     <div>
       <Link to={`/projects/${p.id}`}>{p.name}</Link>
       {p.description && <p>{p.description}</p>}
@@ -63,13 +65,13 @@ export default function Projects() {
           {user ? (
             <section className="sheet">
               <header><h2>Yours</h2></header>
-              {data.mine.length ? <ul className="list projects">{data.mine.map((p) => <Row key={p.id} p={p} />)}</ul>
-                : <div className="empty"><p>A project holds your training runs and the people who can take part in them.</p><button className="button" onClick={() => setCreating(true)}>Create your first project</button></div>}
+              {data.mine.length ? <ul className="projects">{data.mine.map((p) => <Row key={p.id} p={p} />)}</ul>
+                : <div className="empty"><Bot paint="yellow" size={96} /><p>A project holds your training runs and the people who can take part in them.</p><button className="button" onClick={() => setCreating(true)}>Create your first project</button></div>}
             </section>
           ) : <p className="note"><Link to="/signin?next=/projects">Sign in</Link> to create a project or join one. You can look around public projects without an account.</p>}
           <section className="sheet">
             <header><h2>Open to everyone</h2></header>
-            {data.open.length ? <ul className="list projects">{data.open.map((p) => <Row key={p.id} p={p} />)}</ul> : <p className="soft">No other public projects right now.</p>}
+            {data.open.length ? <ul className="projects">{data.open.map((p) => <Row key={p.id} p={p} />)}</ul> : <p className="soft">No other public projects right now.</p>}
           </section>
         </div>
         {user && <JoinByCode />}
