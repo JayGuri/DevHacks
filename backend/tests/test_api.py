@@ -1,17 +1,22 @@
+import json
 import subprocess
 import sys
 import time
 from datetime import timedelta
+from pathlib import Path
 
 import numpy as np
 import pytest
 from conftest import QUICK, finish
+from fastapi import Request
 from fastapi.testclient import TestClient
 
+from arfl.auth import client_address
 from arfl.db import Project, Run, Session, User, now
 from arfl.engine.privacy import epsilon
-from arfl.main import app
+from arfl.main import CSP, app
 from arfl.runner import manager
+from arfl.settings import settings
 
 pytestmark = pytest.mark.usefixtures("clean_state")
 
@@ -375,3 +380,37 @@ def test_migrations_match_the_models(tmp_path):
     )
     result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+# -- behind a proxy ---------------------------------------------------------------------
+
+
+def test_the_visitor_address_is_trusted_only_from_our_proxy(monkeypatch):
+    monkeypatch.setattr(settings, "proxy_secret", "s" * 32)
+    monkeypatch.setattr(settings, "client_ip_header", "cf-connecting-ip")
+
+    def address(**headers):
+        pairs = [(k.replace("_", "-").encode(), v.encode("latin-1")) for k, v in headers.items()]
+        return client_address(Request({"type": "http", "headers": pairs, "client": ("9.9.9.9", 1)}))
+
+    visitor = {"x_vercel_forwarded_for": "1.1.1.1", "cf_connecting_ip": "2.2.2.2"}
+    assert address(**visitor, x_proxy_secret="s" * 32) == "1.1.1.1"
+    assert address(**visitor, x_proxy_secret="guess") == "2.2.2.2"
+    assert address(**visitor, x_proxy_secret="\xe9") == "2.2.2.2"
+    assert address(**visitor) == "2.2.2.2"
+
+
+def test_pages_move_to_the_public_address_but_the_api_stays(monkeypatch):
+    monkeypatch.setattr(settings, "public_url", "https://site.example/")
+    client = TestClient(app, follow_redirects=False)
+    moved = client.get("/projects?a=1")
+    assert moved.status_code == 308 and moved.headers["location"] == "https://site.example/projects?a=1"
+    assert client.get("//evil.example").headers["location"].startswith("https://site.example/")
+    health = client.get("/api/health")
+    assert health.status_code == 200 and health.headers["cache-control"] == "private, no-store"
+
+
+def test_vercel_sends_the_same_content_policy():
+    config = json.loads((Path(__file__).parents[2] / "vercel.json").read_text())
+    sent = [r["headers"] for r in config["routes"] if "Content-Security-Policy" in r.get("headers", {})]
+    assert [h["Content-Security-Policy"] for h in sent] == [CSP]

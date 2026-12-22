@@ -4,6 +4,7 @@ services:
     name: arfl
     runtime: docker
     plan: free
+    region: singapore
     healthCheckPath: /api/health
     envVars:
       - key: DATABASE_URL # the Neon connection string, pasted in the dashboard
@@ -14,3 +15,7 @@ services:
         value: "1"
       - key: CLIENT_IP_HEADER # set by Render's edge
         value: cf-connecting-ip
+      - key: PROXY_SECRET # copy the generated value into the Vercel project
+        generateValue: true
+      - key: PUBLIC_URL # the Vercel address, for example https://arfl.vercel.app
+        sync: false

@@ -5,20 +5,18 @@ import { api, useApi, type ApiError, type Notice, type User } from "./api";
 import { ago } from "./format";
 import { Account } from "./pages/Account";
 import { Landing } from "./pages/Landing";
+import Learn from "./pages/Learn";
 import { Loading, Session, useSession, useTitle } from "./ui";
 
 const Projects = lazy(() => import("./pages/Projects"));
 const ProjectPage = lazy(() => import("./pages/ProjectPage"));
 const RunPage = lazy(() => import("./pages/RunPage"));
-const Learn = lazy(() => import("./pages/Learn"));
 
 const THEME_KEY = "arfl-theme";
-if (!document.documentElement.dataset.theme) {
-  document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
+const PUBLIC = ["/", "/learn"]; // readable before the server has answered
 
 function ThemeButton() {
-  const [theme, setTheme] = useState(document.documentElement.dataset.theme);
+  const [theme, setTheme] = useState(() => (typeof document === "undefined" ? "light" : document.documentElement.dataset.theme));
   const next = theme === "dark" ? "light" : "dark";
   const change = () => {
     document.documentElement.dataset.theme = next;
@@ -80,7 +78,7 @@ function Notices() {
 }
 
 function Header() {
-  const { user, setUser } = useSession();
+  const { user, setUser, pending } = useSession();
   const go = useNavigate();
   const leave = async () => {
     await api("POST", "/auth/logout");
@@ -106,7 +104,7 @@ function Header() {
                 <button onClick={leave}>{user.guest ? "Leave guest session" : "Sign out"}</button>
               </Menu>
             </>
-          ) : <Link className="button" to="/signin">Sign in</Link>}
+          ) : !pending && <Link className="button" to="/signin">Sign in</Link>}
         </div>
       </div>
     </header>
@@ -127,9 +125,13 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 
-function Pages() {
+function Pages({ failed, retry }: { failed?: ApiError; retry: () => void }) {
   const { pathname } = useLocation();
+  const { pending } = useSession();
   useEffect(() => void scrollTo(0, 0), [pathname]);
+  if (!PUBLIC.includes(pathname) && (pending || failed)) {
+    return <main id="main">{failed ? <div className="empty"><h1>ARFL is not answering</h1><p>{failed.message}</p><button className="button" onClick={retry}>Try again</button></div> : <Loading what="ARFL" />}</main>;
+  }
   return (
     <main id="main">
       <Boundary key={pathname}>
@@ -150,20 +152,24 @@ function Pages() {
   );
 }
 
-export function App() {
+/** Everything inside the router, which differs between the browser and the build. */
+export function Site() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [failed, setFailed] = useState<ApiError>();
-  const load = () => void api<User | null>("GET", "/auth/me").then((u) => { setFailed(undefined); setUser(u); }, setFailed);
+  const load = () => {
+    setFailed(undefined);
+    // Starting a run from the front page may sign someone in first; keep that answer.
+    void api<User | null>("GET", "/auth/me").then((u) => setUser((now) => now ?? u), setFailed);
+  };
   useEffect(load, []);
-  if (user === undefined) return <main>{failed ? <div className="empty"><h1>ARFL is not answering</h1><p>{failed.message}</p><button className="button" onClick={load}>Try again</button></div> : <Loading what="ARFL" />}</main>;
   return (
-    <Session.Provider value={{ user, setUser }}>
-      <BrowserRouter>
-        <a className="skip" href="#main">Skip to content</a>
-        <Header />
-        <Pages />
-        <footer className="site"><div><span>Asynchronous robust federated learning</span><span>Data: 120 people's handwriting and 40 Shakespeare characters. <a href="https://github.com/JayGuri/DevHacks">Source code on GitHub</a></span></div></footer>
-      </BrowserRouter>
+    <Session.Provider value={{ user: user ?? null, setUser, pending: user === undefined && !failed }}>
+      <a className="skip" href="#main">Skip to content</a>
+      <Header />
+      <Pages failed={user === undefined ? failed : undefined} retry={load} />
+      <footer className="site"><div><span>Asynchronous robust federated learning</span><span>Data: 120 people's handwriting and 40 Shakespeare characters. <a href="https://github.com/JayGuri/DevHacks">Source code on GitHub</a></span></div></footer>
     </Session.Provider>
   );
 }
+
+export const App = () => <BrowserRouter><Site /></BrowserRouter>;

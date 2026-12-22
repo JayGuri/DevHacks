@@ -40,3 +40,6 @@ Newest last. Each entry says what changed and why. Commits hold the detail.
     errors sit beside their field in plain words, the privacy estimate never exceeds one contribution per round, a
     closed page stops reconnecting, and visitors who leave mid-request no longer log errors. The session secret used
     in development is readable by its owner only. The privacy table now has a script and five seeds.
+12. **Search and hosting.** The front page and How it works are built as real HTML and no longer wait for the server.
+    Added canonical links, preview cards, structured data, a sitemap and icons; app pages are marked noindex. Vercel
+    serves the site and passes the API to Render, with a shared secret so rate limits see real addresses.

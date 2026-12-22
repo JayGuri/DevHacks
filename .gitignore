@@ -9,6 +9,7 @@ __pycache__/
 # Node
 node_modules/
 frontend/dist/
+frontend/.prerender/
 playwright-report/
 test-results/
 

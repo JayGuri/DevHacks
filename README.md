@@ -203,8 +203,9 @@ PostgreSQL. A shared fixture holds the Python and TypeScript training code to th
 
 ## Deployment
 
-The [Dockerfile](Dockerfile) builds one image holding the API and the interface. It needs a PostgreSQL database and one
-long-running process, because live runs are kept in memory. [render.yaml](render.yaml) describes a free Render service.
+Vercel serves the website, Render runs the training and Neon holds the data, all on free plans.
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) has the steps. The [Dockerfile](Dockerfile) also builds a single image that
+does everything, for any host with a PostgreSQL database.
 
 ## Documentation
 

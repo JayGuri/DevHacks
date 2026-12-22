@@ -229,3 +229,29 @@ test("the front page still works when the recording cannot load", async ({ page 
   await expect(page.getByRole("button", { name: "Start a run now" })).toBeVisible();
   await expect(page.locator(".replay")).toHaveCount(0);
 });
+
+test("public pages show at once while the server sleeps, and a run starts when it wakes", async ({ page }) => {
+  let wake = () => {};
+  const awake = new Promise<void>((done) => { wake = done; });
+  await page.route("**/api/**", async (route) => { await awake; await route.continue(); });
+  await page.goto("/learn");
+  await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start a run now" }).click();
+  await expect(page.getByText("The training server sleeps")).toBeVisible();
+  wake();
+  await page.waitForURL(/runs/);
+  await page.getByRole("button", { name: "Stop" }).click();
+});
+
+test("search engines and link previews get real pages, and nothing private", async ({ request }) => {
+  for (const [path, words] of [["/", "Train one model on many devices"], ["/learn", "Telling late from hostile"]]) {
+    const html = await (await request.get(path)).text();
+    expect(html).toContain(words);
+    expect(html).toContain('property="og:title"');
+    expect(html).not.toContain("noindex");
+  }
+  for (const path of ["/projects", "/signin", "/runs/x"]) expect(await (await request.get(path)).text()).toContain("noindex");
+  expect(await (await request.get("/robots.txt")).text()).toContain("Disallow: /api/");
+  expect((await request.get("/assets/old.js")).status()).toBe(404);
+});

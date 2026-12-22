@@ -1,11 +1,12 @@
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from sqlalchemy import text
 from starlette.datastructures import MutableHeaders
 
@@ -48,6 +49,8 @@ class SecurityHeaders:
                 headers = MutableHeaders(scope=message)
                 headers["X-Content-Type-Options"] = "nosniff"
                 headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+                if scope["path"].startswith("/api/"):  # personal answers must not sit in a shared cache
+                    headers.setdefault("Cache-Control", "private, no-store")
                 if scope["path"] != "/api/docs":  # the docs page loads its viewer from a CDN
                     headers["Content-Security-Policy"] = CSP
                 if settings.production:
@@ -83,15 +86,20 @@ STATIC = Path(settings.static_dir).resolve()
 
 
 @app.get("/{path:path}", include_in_schema=False)
-def frontend(path: str) -> FileResponse:
-    """Serve the built frontend. Unknown paths get index.html so the router can handle them."""
+def frontend(path: str, request: Request) -> Response:
+    """Serve the built frontend. Paths without a page of their own get app.html, and its router decides."""
     if path.startswith("api/"):
         raise HTTPException(404, "Not found.")
+    if settings.public_url:
+        query = f"?{request.url.query}" if request.url.query else ""
+        return RedirectResponse(f"{settings.public_url.rstrip('/')}/{quote(path)}{query}", 308)
     file = (STATIC / path).resolve()
     if path and file.is_relative_to(STATIC) and file.is_file():
         forever = {"Cache-Control": "public, max-age=31536000, immutable"} if path.startswith("assets/") else {}
         return FileResponse(file, headers=forever)
-    index = STATIC / "index.html"
+    if path.startswith("assets/"):  # from an older release: better missing than the wrong type
+        raise HTTPException(404, "Not found.")
+    index = STATIC / {"": "index.html", "learn": "learn.html"}.get(path.strip("/"), "app.html")
     if not index.is_file():
         raise HTTPException(404, "The frontend is not built. Run `npm run build` in frontend/.")
     return FileResponse(index, headers={"Cache-Control": "no-cache"})

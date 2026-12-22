@@ -4,13 +4,13 @@ import { Link, useNavigate } from "react-router";
 import { api, useAction, type NodeInfo, type ProjectCard, type RoundEvent, type RunCard, type RunEvent, type User } from "../api";
 import { AccuracyChart } from "../charts/AccuracyChart";
 import { Timetable } from "../charts/Timetable";
-import { Problem, useSession } from "../ui";
+import { Problem, useSession, Waking } from "../ui";
 
 function Replay() {
   const [demo, setDemo] = useState<{ nodes: NodeInfo[]; events: RunEvent[] }>();
   const [failed, setFailed] = useState(false);
   const [seen, setSeen] = useState(0);
-  const [playing, setPlaying] = useState(() => !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [playing, setPlaying] = useState(() => typeof matchMedia === "undefined" || !matchMedia("(prefers-reduced-motion: reduce)").matches);
   useEffect(() => {
     let gone = false;
     fetch("/demo.json").then((r) => (r.ok ? r.json() : Promise.reject(r))).then((d) => {
@@ -63,7 +63,10 @@ export function Landing() {
   const { user, setUser } = useSession();
   const go = useNavigate();
   const start = useAction(async () => {
-    if (!user) setUser(await api<User>("POST", "/auth/guest"));
+    // The server may still be waking up, so ask who this is before making a new guest.
+    const me = user ?? (await api<User | null>("GET", "/auth/me"));
+    if (me) setUser(me);
+    else setUser(await api<User>("POST", "/auth/guest"));
     const { mine } = await api<{ mine: ProjectCard[] }>("GET", "/projects");
     const project = mine.find((p) => p.role === "lead") ?? (await api<ProjectCard>("POST", "/projects", { name: "My first project" }));
     const run = await api<RunCard>("POST", `/projects/${project.id}/runs`, { name: "Direction flippers, defended", config: {} });
@@ -79,6 +82,7 @@ export function Landing() {
           <Link className="button quiet" to="/learn">How it works</Link>
           {!user && <span className="soft">No account needed.</span>}
         </div>
+        {start.busy && <Waking />}
         {start.error?.runId ? <p className="note">You already have a run in progress. <Link to={`/runs/${start.error.runId}`}>Open it</Link></p> : <Problem error={start.error} />}
       </div>
       <Replay />

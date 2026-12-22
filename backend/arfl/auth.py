@@ -1,5 +1,6 @@
 """Accounts and sessions. The session is a signed token in an HttpOnly, SameSite cookie."""
 
+import hmac
 import time
 from collections import defaultdict, deque
 from datetime import timedelta
@@ -23,6 +24,9 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
 def client_address(request: Request) -> str:
+    sent = request.headers.get("x-proxy-secret", "").encode()
+    if settings.proxy_secret and hmac.compare_digest(sent, settings.proxy_secret.encode()):
+        return request.headers.get("x-vercel-forwarded-for") or "?"
     forwarded = request.headers.get(settings.client_ip_header) if settings.client_ip_header else None
     return forwarded or (request.client.host if request.client else "?")
 

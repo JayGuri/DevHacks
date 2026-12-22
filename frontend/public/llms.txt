@@ -1,0 +1,15 @@
+# ARFL
+
+> A free, open lab for asynchronous, robust federated learning. Train one model across many simulated devices, attack it, and watch the defence work live in a browser.
+
+ARFL averages updates as they arrive instead of waiting for every device, and uses how late an update is as evidence when judging whether it is hostile. It supports seven attacks, five averaging rules, a detector for hostile updates, and client-level differential privacy with exact accounting. Each ordinary run also trains an unprotected copy on the same data for comparison.
+
+## Pages
+
+- [Start a run](/): a recorded run, and a button that starts a real one without an account
+- [How it works](/learn): the method, measured results, limits and references
+
+## Source
+
+- [Code on GitHub](https://github.com/JayGuri/DevHacks)
+- [Benchmarks](https://github.com/JayGuri/DevHacks/blob/main/docs/BENCHMARKS.md)

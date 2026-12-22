@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     # The header in which a trusted proxy puts the real client address, for rate limits. Leave it
     # empty without one: a client could set the header itself and dodge the limits.
     client_ip_header: str = ""
+    # When a second proxy such as Vercel sits in front, it sends this in X-Proxy-Secret. Only then is
+    # the visitor's address read from X-Vercel-Forwarded-For.
+    proxy_secret: str = ""
+    # The address people should use. When set, pages asked for here redirect there; /api still answers.
+    public_url: str = ""
     static_dir: str = "../frontend/dist"
 
     @model_validator(mode="after")

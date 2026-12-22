@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState, type Rea
 import type { ApiError, Status, User } from "./api";
 import { STATUS } from "./format";
 
-export const Session = createContext<{ user: User | null; setUser: (user: User | null) => void }>({ user: null, setUser: () => {} });
+export const Session = createContext<{ user: User | null; setUser: (user: User | null) => void; pending: boolean }>({ user: null, setUser: () => {}, pending: false });
 export const useSession = () => useContext(Session);
 
 export function useTitle(title: string) {
@@ -141,4 +141,14 @@ export function Confirm({ title, children, action, busy, error, onConfirm, onClo
   );
 }
 
-export const Loading = ({ what }: { what: string }) => <p className="loading" role="status">Loading {what}…</p>;
+export const Loading = ({ what }: { what: string }) => <div className="loading" role="status">Loading {what}…<Waking /></div>;
+
+/** Explains a long wait. A free host stops the server when nobody has used it for a while. */
+export function Waking() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 4000);
+    return () => clearTimeout(timer);
+  }, []);
+  return slow && <p className="soft" role="status">The training server sleeps when nobody is using it. Waking it can take a minute.</p>;
+}

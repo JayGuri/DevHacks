@@ -6,7 +6,7 @@ import { useTitle } from "../ui";
 const data = benchmarks.digits;
 
 export default function Learn() {
-  useTitle("How it works");
+  useTitle("How asynchronous, attack-resistant federated learning works");
   return (
     <article className="read">
       <h1>How it works</h1>

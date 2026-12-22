@@ -1,7 +1,8 @@
-// Runs before first paint so a saved theme never flashes.
+// Runs before first paint so the right theme never flashes.
+let saved;
 try {
-  const saved = localStorage.getItem("arfl-theme");
-  if (saved) document.documentElement.dataset.theme = saved;
+  saved = localStorage.getItem("arfl-theme");
 } catch {
   /* storage can be blocked; the system theme applies */
 }
+document.documentElement.dataset.theme = saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
