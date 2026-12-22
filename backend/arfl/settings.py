@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     session_secret: str = ""
     session_hours: int = 24 * 7
     max_active_runs: int = 2  # training is CPU-bound; further runs wait in a queue
+    # The header in which a trusted proxy puts the real client address, for rate limits. Leave it
+    # empty without one: a client could set the header itself and dodge the limits.
+    client_ip_header: str = ""
     static_dir: str = "../frontend/dist"
 
     @model_validator(mode="after")

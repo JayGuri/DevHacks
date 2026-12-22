@@ -1,157 +1,74 @@
-# FedBuff — Buffered Async Federated Learning
+# ARFL: federated learning that survives liars
 
-A production-quality backend for Buffered Asynchronous Federated Learning, designed for a 4-PC multi-task demonstration environment.
+Train one model across many devices without collecting their data, attack it, and watch the defence work.
 
-## Overview
+ARFL is a working lab for **asynchronous, robust federated learning**. A server trains a real neural
+network across simulated devices that each hold different real data. Some are slow. Some are hostile. You
+choose the attack, the averaging rule and the detector, change them while training runs, and compare the
+result with an undefended copy trained on the same updates. You can also join a run yourself: draw a few
+digits, and your browser trains on them and sends back only the change in weights.
 
-FedBuff simulates a network of 6 concurrent clients from 3 physical client machines. Each participant (Alice, Bob, Mallory) runs two concurrent client processes — one for image classification (FEMNIST) and one for next-character prediction (Shakespeare). This demonstrates heterogeneous multi-task federated learning with Byzantine fault tolerance.
+![A run in progress](docs/run.png)
 
-## Architecture
+## Run it
 
-```
-[6 CLIENT PROCESSES across 3 PCs]  <-->  [BACKEND AGGREGATOR SERVER]  <-->  [TELEMETRY DASHBOARD]
-   (Edge Tier — 2 processes per PC)         (Server Tier / FastAPI)            (Observer Tier / React)
-```
-
-### PC Assignments
-
-| Machine | Participant | Process 1 | Process 2 | Behavior |
-|---------|-------------|-----------|-----------|----------|
-| PC-1 | Server | Server + Dashboard | — | Aggregation, defense, telemetry |
-| PC-2 | Alice | FEMNIST client | Shakespeare client | Honest |
-| PC-3 | Bob | FEMNIST client | Shakespeare client | Honest |
-| PC-4 | Mallory | FEMNIST client | Shakespeare client | Malicious (sign-flip) |
-
-### Defense Layers
-
-1. **Layer 1 — Gatekeeper (L2 Norm):** Pre-filters incoming updates by checking the L2 norm of weight diffs. Updates exceeding the threshold are rejected before entering the buffer.
-2. **Layer 2 — Robust Aggregation:** After buffer drains, applies one of four strategies:
-   - **Multi-Krum (SABD):** Selects the most trusted subset of updates
-   - **Trimmed Mean:** Removes extreme coordinate values before averaging
-   - **Coordinate Median:** Takes the median per coordinate
-   - **FedAvg:** Baseline weighted average (no Byzantine defense)
-
-## Quick Start
-
-### 1. Server Setup (PC-1)
+With Docker:
 
 ```bash
-# Clone and enter the repository
-cd fedbuff
-
-# Run setup script
-bash scripts/setup_server.sh
-
-# Generate user credentials
-source venv/bin/activate
-python scripts/create_users.py --server-ip <YOUR_LAN_IP>
-
-# Start the server
-python main.py
+docker compose up --build      # then open http://localhost:8080
 ```
 
-### 2. Client Setup (PC-2, PC-3, PC-4)
+Without Docker you need Python 3.12 and Node 22 (20.19 also works, with engine warnings):
 
 ```bash
-# Copy the repo and appropriate env files to each client PC
-cd fedbuff
-bash scripts/setup_client.sh
-
-# Copy env files from PC-1:
-#   PC-2: pc2_img.env, pc2_txt.env
-#   PC-3: pc3_img.env, pc3_txt.env
-#   PC-4: pc4_img.env, pc4_txt.env
-
-# Start both client processes
-source venv/bin/activate
-python client/fl_client.py --env pc2_img.env &
-python client/fl_client.py --env pc2_txt.env &
-wait
+cd frontend && npm ci && npm run build && cd ../backend
+python -m venv .venv && . .venv/bin/activate     # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+alembic upgrade head
+uvicorn arfl.main:app                            # then open http://localhost:8000
 ```
 
-### 3. Demo Mode (Faster)
+While working on the interface, also run `npm run dev` in `frontend/`. It passes `/api` to port 8000.
+
+## What is in it
+
+| | |
+|---|---|
+| Tasks | Handwritten digits from 120 real writers (FEMNIST); next-letter prediction on 40 Shakespeare characters |
+| Attacks | Flipped direction, oversized, added noise, pure noise, silence, wrong labels, "a little is enough" |
+| Averaging | Plain, trimmed mean, median, Multi-Krum, reputation-weighted |
+| Detection | SABD, which uses an update's lateness as evidence. [Measured results](docs/BENCHMARKS.md) |
+| Privacy | Clipping and Gaussian noise with exact accounting and a budget that stops the run |
+| People | Accounts or guest sessions, private and public projects, invite codes, join requests, roles |
+
+## Test it
 
 ```bash
-python client/fl_client.py --env pc2_img.env --demo-speed &
-python client/fl_client.py --env pc2_txt.env --demo-speed &
-wait
+cd backend  && ruff check . && pytest
+cd frontend && npm run lint && npm test && npm run build && npm run e2e
 ```
 
-## LEAF Data Setup (Optional)
+The end-to-end tests start the real server and drive it with a browser. Run `npx playwright install
+chromium` once first.
 
-The system uses synthetic fallback data by default. For real data:
+## Deploy it for free
 
-```bash
-git clone https://github.com/TalwalkarLab/leaf.git
+One container serves the API and the interface. `render.yaml` describes a free
+[Render](https://render.com) web service, with the database on [Neon](https://neon.com)'s free plan because
+Render's free disk is wiped on every restart.
 
-# FEMNIST
-cd leaf/data/femnist && ./preprocess.sh -s niid --sf 0.05 -k 0 -t sample
-# Copy leaf/data/femnist/data/ -> fedbuff/data/femnist/data/
+1. Create a Neon project and copy its connection string.
+2. In Render choose **New, Blueprint**, pick this repository, and paste the string as `DATABASE_URL`.
 
-# Shakespeare
-cd leaf/data/shakespeare && ./preprocess.sh -s niid --sf 0.2 -k 0 -t sample
-# Copy leaf/data/shakespeare/data/ -> fedbuff/data/shakespeare/data/
-```
+A free Render service sleeps after 15 idle minutes, so the first visit takes a while, and a run in progress
+is marked as interrupted if the service restarts. Training is slower than on a laptop.
 
-## API Endpoints
+Settings are environment variables, listed in [backend/.env.example](backend/.env.example).
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/ws/fl?token=&task=` | WebSocket | FL client connection |
-| `/health` | GET | Server health check |
-| `/model/latest?task=` | GET | Latest model weights |
-| `/metrics` | GET | Prometheus metrics |
-| `/admin/clients` | GET | Connected clients (admin) |
-| `/telemetry/stream` | GET | SSE telemetry stream |
+## Read more
 
-## Running Experiments
-
-```bash
-# Full experiment sweep
-python experiments/run_experiments.py
-
-# SABD detection proof
-python experiments/sabd_proof.py
-```
-
-## Running Tests
-
-```bash
-pytest tests/ -v
-```
-
-## Dashboard
-
-```bash
-cd dashboard
-npm install
-npm run dev
-```
-
-Open `http://localhost:5173` in your browser.
-
-## Project Structure
-
-```
-fedbuff/
-├── main.py                    # FastAPI server entrypoint
-├── config.py                  # Configuration (Pydantic BaseSettings)
-├── messages.py                # WebSocket message schemas
-├── aggregation/               # Aggregation strategies
-├── attacks/                   # Byzantine attack implementations
-├── client/                    # FL client (edge tier)
-├── server/                    # Server components
-├── detection/                 # Defense layers
-├── evaluation/                # Metrics and telemetry
-├── experiments/               # Offline experiments
-├── models/                    # Neural network architectures
-├── privacy/                   # Differential privacy
-├── dashboard/                 # React telemetry dashboard
-├── scripts/                   # Setup and utility scripts
-├── tests/                     # Test suite
-└── results/                   # Output directory
-```
-
-## License
-
-See COMPONENT_ATTRIBUTION.md for third-party component attributions.
+- [ARCHITECTURE.md](ARCHITECTURE.md): how the pieces fit and why
+- [docs/BENCHMARKS.md](docs/BENCHMARKS.md): what the defence does and does not stop
+- [TESTING_REPORT.md](TESTING_REPORT.md): what was checked, and how
+- [PROJECT_AUDIT.md](PROJECT_AUDIT.md): the state of the hackathon version this replaced (tag `legacy-hackathon`)
+- [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md): papers and datasets

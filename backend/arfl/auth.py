@@ -22,6 +22,11 @@ Db = Annotated[DbSession, Depends(get_db)]
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
+def client_address(request: Request) -> str:
+    forwarded = request.headers.get(settings.client_ip_header) if settings.client_ip_header else None
+    return forwarded or (request.client.host if request.client else "?")
+
+
 class RateLimit:
     """A sliding window per client address.
 
@@ -35,7 +40,7 @@ class RateLimit:
         self.lock = Lock()
 
     def __call__(self, request: Request) -> None:
-        who, t = request.client.host if request.client else "?", time.monotonic()
+        who, t = client_address(request), time.monotonic()
         with self.lock:
             if len(self.hits) > 10_000:
                 self.hits.clear()

@@ -10,7 +10,7 @@ This project builds upon the following research contributions and open-source co
 **Title:** "LEAF: A Benchmark for Federated Settings"  
 **Reference:** arXiv:1812.01097, 2018  
 **URL:** https://arxiv.org/abs/1812.01097  
-**Usage:** FEMNIST (62-class handwritten character images) and Shakespeare (next-character prediction) datasets are used as the two heterogeneous tasks in our multi-task federated learning demonstration.
+**Usage:** Two tasks: the digit classes of FEMNIST, split by writer, and Shakespeare next-character prediction, split by speaker. FEMNIST was downloaded from the `flwrlabs/femnist` copy on Hugging Face. `backend/scripts/build_datasets.py` shows every processing step.
 
 ---
 
@@ -20,17 +20,17 @@ This project builds upon the following research contributions and open-source co
 **Title:** "Federated Optimization in Heterogeneous Networks"  
 **Reference:** MLSys 2020  
 **URL:** https://arxiv.org/abs/1812.06127  
-**Usage:** The FedProx proximal term (mu/2 * ||w - w_global||^2) is used in both the HonestTrainer and MaliciousTrainer to handle statistical heterogeneity across clients.
+**Usage:** The proximal term keeps local training close to the starting model, in `backend/arfl/engine/model.py` and `frontend/src/node/mlp.ts`.
 
 ---
 
-## Multi-Krum (SABD Variant)
+## Multi-Krum
 
 **Citation:** Blanchard, P., El Mhamdi, E.M., Guerraoui, R., and Stainer, J.  
 **Title:** "Machine Learning with Adversaries: Byzantine Tolerant Gradient Descent"  
 **Reference:** NeurIPS 2017  
 **URL:** https://proceedings.neurips.cc/paper/2017/hash/f4b9ec30ad9f68f89b29639786cb62ef-Abstract.html  
-**Usage:** The Multi-Krum algorithm is implemented in `detection/sabd.py` as the Statistical Anomaly-Based Detection (SABD) second-layer defense, selecting the most trustworthy subset of client updates.
+**Usage:** One of the five averaging rules, in `backend/arfl/engine/aggregate.py`.
 
 ---
 
@@ -40,7 +40,7 @@ This project builds upon the following research contributions and open-source co
 **Title:** "Federated Learning with Buffered Asynchronous Aggregation"  
 **Reference:** AISTATS 2022  
 **URL:** https://arxiv.org/abs/2106.06639  
-**Usage:** The core asynchronous buffered aggregation architecture (AsyncBuffer with configurable K) is directly inspired by FedBuff. Updates are buffered per-task and aggregated when K updates accumulate.
+**Usage:** Buffered asynchronous averaging with lateness discounting, in `backend/arfl/engine/simulation.py`.
 
 ---
 
@@ -50,14 +50,34 @@ This project builds upon the following research contributions and open-source co
 **Title:** "Byzantine-Robust Distributed Learning: Towards Optimal Statistical Rates"  
 **Reference:** ICML 2018  
 **URL:** https://arxiv.org/abs/1803.10032  
-**Usage:** The coordinate-wise trimmed mean aggregation strategy in `aggregation/trimmed_mean.py` trims extreme values per coordinate across client updates before averaging, providing Byzantine fault tolerance.
+**Usage:** The default averaging rule. The coordinate-wise median comes from the same paper. Both are in `backend/arfl/engine/aggregate.py`.
 
 ---
 
-## Differential Privacy (Moments Accountant, Simplified)
+## Differential Privacy 
 
 **Citation:** Abadi, M., Chu, A., Goodfellow, I., McMahan, H.B., Mironov, I., Talwar, K., and Zhang, L.  
 **Title:** "Deep Learning with Differential Privacy"  
 **Reference:** CCS 2016  
 **URL:** https://arxiv.org/abs/1607.00133  
-**Usage:** The PrivacyEngine in `privacy/dp.py` implements gradient clipping and Gaussian noise addition calibrated to the clipping norm. A simplified moments accountant tracks the cumulative privacy budget (epsilon, delta).
+**Usage:** Clipping and Gaussian noise, in `backend/arfl/engine/privacy.py`, applied per device rather than per example.
+
+---
+
+## Gaussian Differential Privacy (accounting)
+
+**Citation:** Dong, J., Roth, A., and Su, W.J.  
+**Title:** "Gaussian Differential Privacy"  
+**Reference:** Journal of the Royal Statistical Society Series B, 2022  
+**URL:** https://arxiv.org/abs/1905.02383  
+**Usage:** Exact composition of Gaussian releases and conversion to epsilon, in `backend/arfl/engine/privacy.py`.
+
+---
+
+## "A Little Is Enough" attack
+
+**Citation:** Baruch, G., Baruch, M., and Goldberg, Y.  
+**Title:** "A Little Is Enough: Circumventing Defenses For Distributed Learning"  
+**Reference:** NeurIPS 2019  
+**URL:** https://arxiv.org/abs/1902.06156  
+**Usage:** The stealth attack, in `backend/arfl/engine/attacks.py`.
