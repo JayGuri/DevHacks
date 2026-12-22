@@ -27,8 +27,8 @@ A box is ticked only when its check has been run.
       defended run beats its twin by 30 points or more.
 - [x] **M3 Detection.** Alternatives benchmarked, SABD redesigned on the evidence. *Check:* benchmark table.
 - [x] **M4 Backend.** Accounts, projects, runs, live nodes, migrations. *Check:* a test for every hole in the audit.
-- [ ] **M5 Frontend.** New design, every screen real. *Check:* type check, unit tests, browser journeys.
-- [ ] **M6 Browser node.** Draw digits or paste text, train in a worker, contribute. *Check:* gradients match
+- [x] **M5 Frontend.** New design, every screen real. *Check:* type check, unit tests, browser journeys.
+- [x] **M6 Browser node.** Draw digits or paste text, train in a worker, contribute. *Check:* gradients match
       Python, and an update sent from a real browser is accepted.
 - [ ] **M7 Independent review.** A second agent critiques everything; findings are fixed and re-checked.
 - [ ] **M8 Delivery.** Docker image, CI, free-tier deployment files, docs. *Check:* the image runs the full journey.
