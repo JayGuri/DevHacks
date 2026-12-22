@@ -1,8 +1,11 @@
 """Run endpoints: start, watch, steer, and take part from a browser."""
 
 import asyncio
+import base64
 import json
+import time
 from datetime import datetime
+from functools import lru_cache
 from typing import Annotated, Literal
 
 import numpy as np
@@ -15,7 +18,7 @@ from .auth import CurrentUser, Db, Viewer, optional_user
 from .db import Run, Session, User
 from .engine.aggregate import AGGREGATORS
 from .engine.attacks import ATTACKS
-from .engine.simulation import MAX_STALENESS, Config
+from .engine.simulation import MAX_STALENESS, Config, Simulation
 from .engine.tasks import load_task
 from .projects import project_for
 from .runner import ACTIVE, manager, unpack
@@ -32,7 +35,10 @@ Attack = Literal[
     "label_flipping",
     "a_little_is_enough",
 ]
+# One update can swing the other rules so far that the noise they need drowns the model.
+PRIVATE_AGGREGATORS = ("fedavg", "trimmed_mean")
 KEEP_RUNS = 40  # per project
+REAUTHORIZE = 10  # seconds between access checks on an open stream
 
 
 class RunConfig(BaseModel):
@@ -60,6 +66,8 @@ class RunConfig(BaseModel):
     def buffer_fits(self):
         if self.buffer_size > self.clients:
             raise ValueError("Buffer size cannot exceed the number of clients")
+        if self.privacy and self.aggregator not in PRIVATE_AGGREGATORS:
+            raise ValueError("Private runs support the plain average and trimmed mean only")
         return self
 
 
@@ -189,8 +197,14 @@ async def stream(run_id: str, request: Request, after: int = 0) -> StreamingResp
     live = manager.live.get(run_id)
 
     async def batches():
-        seq, status, quiet = max(after, 0), None, 0.0
+        seq, status, quiet, checked = max(after, 0), None, 0.0, time.monotonic()
         while live and not await request.is_disconnected():
+            if time.monotonic() - checked > REAUTHORIZE:  # access may have been revoked since
+                try:
+                    await asyncio.to_thread(authorize)
+                except HTTPException:
+                    break
+                checked = time.monotonic()
             if len(live.events) > seq or live.status != status:
                 view = live.view(seq)
                 seq, status, quiet = view["seq"], view["status"], 0.0
@@ -221,6 +235,8 @@ def tune(run_id: str, body: Tuning, user: CurrentUser, db: Db) -> None:
     run_for(db, run_id, user, "lead")
     live = live_or_409(run_id)
     changes = body.model_dump(exclude_none=True)
+    if live.config.privacy and changes.get("aggregator", "fedavg") not in PRIVATE_AGGREGATORS:
+        raise HTTPException(409, "Private runs support the plain average and trimmed mean only.")
     for key, value in changes.items():
         setattr(live.sim.config, key, value)
     if "strictness" in changes:
@@ -244,6 +260,8 @@ def block(run_id: str, node_id: str, body: Block, user: CurrentUser, db: Db) -> 
 def download_model(run_id: str, user: Viewer, db: Db, twin: bool = False) -> Response:
     """The global model as little-endian float32, for browser nodes and the playground."""
     run, _, _ = run_for(db, run_id, user)
+    if twin and run.config.get("privacy"):
+        raise HTTPException(409, "Private runs have no undefended copy, because it would leak what the noise hides.")
     if live := manager.running(run_id):
         version, params = live.sim.version, live.sim.twin if twin else live.sim.params
         blob = params.astype("<f4").tobytes()
@@ -283,9 +301,30 @@ async def contribute(run_id: str, version: int, samples: int, request: Request) 
         raise HTTPException(422, "The update contains invalid numbers.")
     if not live.sim.version - MAX_STALENESS <= version <= live.sim.version:
         raise HTTPException(409, "That model version is too old. Fetch the latest and train again.")
-    node = f"live-{user.id[:4]}"
+    node = f"live-{user.id}"
     waiting = [entry[0] for entry in [*live.sim.inbox, *live.sim.buffer]]
     if node in waiting:  # one vote per person per round
         raise HTTPException(409, "Your last update is still waiting to be averaged.")
     live.sim.submit(node, version, delta, max(1, min(samples, 10_000)), user.name)
     return {"node": node}
+
+
+@lru_cache(maxsize=32)
+def _samples(config: str) -> dict:
+    """What each simulated node trains on. Rebuilt from the seed, so nothing extra is stored."""
+    sim = Simulation(Config(**json.loads(config)))
+    out = {}
+    for node, shard in sim.shards.items():
+        if sim.task.name == "digits":
+            pixels = base64.b64encode(sim.task.x[shard[:8]].tobytes()).decode()
+            out[node] = {"pixels": pixels, "labels": sim.labels_seen(node)[:8]}
+        else:
+            speakers = [sim.task.people[i].title() for i in np.unique(sim.task.owner[shard])]
+            out[node] = {"speakers": speakers}
+    return out
+
+
+@router.get("/runs/{run_id}/samples")
+def samples(run_id: str, user: Viewer, db: Db) -> dict:
+    run, _, _ = run_for(db, run_id, user)
+    return _samples(json.dumps(run.config, sort_keys=True))

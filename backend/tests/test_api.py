@@ -1,5 +1,6 @@
 import subprocess
 import sys
+import time
 
 import numpy as np
 import pytest
@@ -188,7 +189,7 @@ def test_pause_tune_block_resume_stop(lead, project, person):
 def test_browser_node_takes_part_through_the_same_checks(lead, project, person):
     run_id = start(lead, project, rounds=100, attack="none").json()["id"]
     while not (live := manager.running(run_id)):
-        pass
+        time.sleep(0.01)
     bob, url = person("bob"), f"/api/runs/{run_id}/updates"
     good = np.full(50890, 1e-4, "<f4").tobytes()
     params = {"version": 0, "samples": 5}
@@ -202,9 +203,10 @@ def test_browser_node_takes_part_through_the_same_checks(lead, project, person):
     node = bob.post(url, params=params, content=good)
     assert node.status_code == 202
     name = node.json()["node"]
-    for _ in range(2000):
-        if name in live.sim.nodes:
+    for _ in range(500):
+        if name in live.sim.nodes and live.sim.nodes[name].updates:
             break
+        time.sleep(0.01)
     lead.post(f"/api/runs/{run_id}/control", json={"action": "stop"})
     run = finish(lead, run_id)
     mine = next(n for n in run["nodes"] if n["id"] == name)
@@ -223,6 +225,31 @@ def test_deleting_a_project_removes_its_runs(lead, project):
     run_id = start(lead, project, rounds=100).json()["id"]
     assert lead.delete(f"/api/projects/{project['id']}").status_code == 204
     assert lead.get(f"/api/runs/{run_id}").status_code == 404
+
+
+def test_removed_member_loses_the_stream_and_the_code(lead, project, person, monkeypatch):
+    monkeypatch.setattr("arfl.runs.REAUTHORIZE", 0.1)
+    run_id = start(lead, project, rounds=100).json()["id"]
+    bob, url = person("bob"), f"/api/projects/{project['id']}"
+    bob.post("/api/join", json={"code": project["invite_code"]})
+    bob_id = bob.get("/api/auth/me").json()["id"]
+    lead.post(f"/api/runs/{run_id}/control", json={"action": "pause"})
+    lead.delete(f"{url}/members/{bob_id}")
+    assert bob.get(f"/api/runs/{run_id}/stream").status_code == 404
+    assert bob.post("/api/join", json={"code": project["invite_code"]}).status_code == 404
+
+
+def test_private_runs_refuse_the_twin_and_unsafe_rules(lead, project):
+    assert start(lead, project, privacy=True, aggregator="multi_krum").status_code == 422
+    run = finish(lead, start(lead, project, privacy=True).json()["id"])
+    assert run["summary"]["twinAccuracy"] is None and run["summary"]["epsilon"] > 0
+    assert lead.get(f"/api/runs/{run['id']}/model?twin=true").status_code == 409
+
+
+def test_samples_show_what_nodes_train_on(lead, project):
+    run_id = start(lead, project).json()["id"]
+    samples = lead.get(f"/api/runs/{run_id}/samples").json()
+    assert len(samples) == 6 and len(samples["n01"]["labels"]) == 8
 
 
 # -- app ----------------------------------------------------------------------------------------

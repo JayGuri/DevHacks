@@ -27,3 +27,4 @@ test-results/
 .vercel/
 .DS_Store
 Thumbs.db
+*.stackdump

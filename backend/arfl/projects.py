@@ -274,6 +274,7 @@ def remove_member(project_id: str, user_id: str, user: CurrentUser, db: Db) -> N
     if member.role == "lead" and not _other_leads(project, user_id):
         raise HTTPException(409, "A project needs a lead. Promote someone else, or delete the project.")
     db.delete(member)
+    project.invite_code = new_code()  # the old one would let them straight back in
     if user_id != user.id:
         notify(db, user_id, project.id, f"You were removed from {project.name}")
     db.commit()

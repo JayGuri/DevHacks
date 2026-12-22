@@ -112,7 +112,7 @@ class Manager:
                 if sim.version < live.config.rounds:
                     live.note = (
                         "Stopped early: the privacy budget is spent."
-                        if live.config.privacy and live.config.epsilon_budget is not None
+                        if sim.exhausted
                         else "Stopped early: too many updates were refused for the model to advance."
                     )
                 live.status = "finished"
@@ -138,7 +138,8 @@ class Manager:
             run.updates = live.of_type("update", "control")
             if live.sim:
                 run.nodes = live.sim.snapshot()
-                run.model, run.twin = (_pack(p) for p in (live.sim.params, live.sim.twin))
+                run.model = _pack(live.sim.params)
+                run.twin = _pack(live.sim.twin) if live.sim.has_twin else None
             if live.status not in ACTIVE:
                 run.finished_at = now()
             db.commit()

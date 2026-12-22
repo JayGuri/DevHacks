@@ -192,3 +192,21 @@ def test_local_update_does_not_touch_its_inputs():
     x, y = rng.normal(size=(8, 4)), rng.integers(0, 2, 8)
     local_update(model, start, x, y, epochs=1, lr=0.1, batch=4, prox=0, rng=rng)
     np.testing.assert_array_equal(start, before)
+
+
+def test_private_runs_do_not_leak_around_the_noise():
+    config = {"clients": 6, "rounds": 3, "buffer_size": 3, "local_epochs": 1, "privacy": True}
+    first, second = Simulation(Config(**config)), Simulation(Config(**config))
+    events = list(first.events())
+    list(second.events())
+    assert not np.array_equal(first.params, second.params)  # the public seed does not give the noise away
+    assert all(e["twinAccuracy"] is None for e in events if e["type"] == "round")
+    assert all(e["norm"] == e["alignment"] == 0 for e in events if e["type"] == "update")
+
+
+def test_live_updates_cannot_push_past_the_privacy_budget():
+    sim = Simulation(Config(clients=6, buffer_size=3, privacy=True, noise_multiplier=2, epsilon_budget=5, rounds=50))
+    for _ in range(90):
+        sim.submit("live-x", 0, np.zeros(sim.model.size, np.float32), 5, "x")
+    assert max(e["epsilon"] for e in rounds(sim)) <= 5
+    assert sim.exhausted

@@ -26,6 +26,7 @@ class Task:
     x_test: Array
     y_test: Array
     lr: float
+    people: tuple[str, ...] = ()  # names behind `owner`, when they are known
 
     def encode(self, x: Array) -> Array:
         if self.name == "digits":
@@ -63,6 +64,7 @@ def load_task(name: str) -> Task:
     if name == "shakespeare":
         with np.load(DATA / "shakespeare.npz") as d:
             texts = [str(t) for t in d["text"]]
+            speakers = tuple(map(str, d["speakers"]))
         # The last 15% of every speaker's lines is held out.
         train = [text_examples(t[: int(len(t) * 0.85)]) for t in texts]
         test = [text_examples(t[int(len(t) * 0.85) :]) for t in texts]
@@ -78,6 +80,7 @@ def load_task(name: str) -> Task:
             x_test[keep],
             y_test[keep],
             lr=0.5,
+            people=speakers,
         )
     raise ValueError(f"unknown task {name!r}")
 
