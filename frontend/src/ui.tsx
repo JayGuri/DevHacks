@@ -24,6 +24,31 @@ export function useWidth<T extends HTMLElement>() {
   return [ref, width] as const;
 }
 
+/** Tabs with the keyboard behaviour people expect: arrows move, Tab enters the panel. */
+export function Tabs<K extends string>({ label, tabs, current, onChange, children }: {
+  label: string; tabs: [key: K, title: string][]; current: K; onChange: (key: K) => void; children: ReactNode;
+}) {
+  const id = useId();
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!by) return;
+    e.preventDefault();
+    const next = (tabs.findIndex(([k]) => k === current) + by + tabs.length) % tabs.length;
+    onChange(tabs[next][0]);
+    (e.currentTarget.children[next] as HTMLElement).focus();
+  };
+  return (
+    <>
+      <div className="tabs" role="tablist" aria-label={label} onKeyDown={onKeyDown}>
+        {tabs.map(([key, title]) => (
+          <button key={key} role="tab" id={`${id}-${key}`} aria-controls={`${id}-panel`} aria-selected={key === current} tabIndex={key === current ? 0 : -1} onClick={() => onChange(key)}>{title}</button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${current}`}>{children}</div>
+    </>
+  );
+}
+
 export function StatusTag({ status }: { status: Status }) {
   const [label, tone] = STATUS[status];
   return <span className={`status ${tone}`}>{label}</span>;
@@ -76,8 +101,13 @@ export function Dialog({ title, onClose, children, wide }: { title: string; onCl
   const heading = useId();
   useEffect(() => {
     const dialog = ref.current!;
+    const opener = document.activeElement as HTMLElement | null;
     if (!dialog.open) dialog.showModal();
-    return () => dialog.close();
+    return () => {
+      dialog.close();
+      // React removes the dialog before the browser can hand focus back.
+      if (opener?.isConnected) opener.focus();
+    };
   }, []);
   return (
     <dialog

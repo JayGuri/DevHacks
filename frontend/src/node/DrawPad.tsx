@@ -1,6 +1,29 @@
 import { useEffect, useRef, type RefObject } from "react";
+import samples from "./samples.json";
 
 const SIDE = 280;
+
+export const unpackDigits = (pixels: string) => {
+  const bytes = Uint8Array.from(atob(pixels), (c) => c.charCodeAt(0));
+  return Array.from({ length: bytes.length / 784 }, (_, i) => Float32Array.from(bytes.subarray(i * 784, (i + 1) * 784), (v) => v / 255));
+};
+
+/** Real digits for people who can't or would rather not draw. "test" ones are from writers no device holds. */
+export const sampleDigits = (set: "train" | "test") => unpackDigits(samples[set].pixels).map((pixels, i) => ({ pixels, label: samples[set].labels[i] }));
+
+/** Put a 28 x 28 digit on the pad, as if it had been drawn. */
+export function showOnPad(pad: HTMLCanvasElement, pixels: Float32Array) {
+  const small = new OffscreenCanvas(28, 28);
+  small.getContext("2d")!.putImageData(toImage(pixels), 0, 0);
+  clearPad(pad);
+  pad.getContext("2d")!.drawImage(small, 0, 0, SIDE, SIDE);
+}
+
+function toImage(pixels: ArrayLike<number>) {
+  const image = new ImageData(28, 28);
+  for (let i = 0; i < 784; i++) image.data.set([255, 255, 255, pixels[i] * 255], i * 4);
+  return image;
+}
 
 export const clearPad = (pad: HTMLCanvasElement) => pad.getContext("2d")!.clearRect(0, 0, SIDE, SIDE);
 
@@ -46,9 +69,7 @@ export function DrawPad({ padRef, onStroke, label }: { padRef: RefObject<HTMLCan
 export function Digit({ pixels }: { pixels: ArrayLike<number> }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const image = new ImageData(28, 28);
-    for (let i = 0; i < 784; i++) image.data.set([255, 255, 255, pixels[i] * 255], i * 4);
-    ref.current!.getContext("2d")!.putImageData(image, 0, 0);
+    ref.current!.getContext("2d")!.putImageData(toImage(pixels), 0, 0);
   }, [pixels]);
   return <canvas ref={ref} width={28} height={28} aria-hidden />;
 }

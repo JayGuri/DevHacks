@@ -6,6 +6,7 @@ services:
     environment:
       ENVIRONMENT: development # plain http on localhost cannot use secure cookies
       DATABASE_URL: postgresql://arfl:arfl@db:5432/arfl
+    volumes: [state:/app/backend/state]
     depends_on:
       db: { condition: service_healthy }
   db:
@@ -15,3 +16,4 @@ services:
     volumes: [data:/var/lib/postgresql/data]
 volumes:
   data:
+  state:

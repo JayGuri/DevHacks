@@ -26,6 +26,7 @@ class Task:
     x_test: Array
     y_test: Array
     lr: float
+    per_client: int = 300  # examples each device holds
     people: tuple[str, ...] = ()  # names behind `owner`, when they are known
 
     def encode(self, x: Array) -> Array:
@@ -80,6 +81,7 @@ def load_task(name: str) -> Task:
             x_test[keep],
             y_test[keep],
             lr=0.5,
+            per_client=1200,
             people=speakers,
         )
     raise ValueError(f"unknown task {name!r}")

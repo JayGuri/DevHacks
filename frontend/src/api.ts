@@ -49,7 +49,7 @@ export interface Notice { id: string; project_id: string | null; message: string
 export const isActive = (status: Status) => status === "queued" || status === "running" || status === "paused";
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string, public fields: Record<string, string> = {}) {
+  constructor(public status: number, message: string, public fields: Record<string, string> = {}, public runId?: string) {
     super(message);
   }
 }
@@ -68,7 +68,7 @@ export async function request(method: string, path: string, body?: unknown): Pro
   }
   if (response.ok) return response;
   const problem = await response.json().catch(() => null);
-  throw new ApiError(response.status, problem?.detail ?? "The server had a problem. Try again in a moment.", problem?.fields);
+  throw new ApiError(response.status, problem?.detail ?? "The server had a problem. Try again in a moment.", problem?.fields, problem?.run_id);
 }
 
 export async function api<T = void>(method: string, path: string, body?: unknown): Promise<T> {
@@ -112,7 +112,7 @@ export function useAction<A extends unknown[]>(action: (...args: A) => Promise<u
   return { run, busy, error, clear: () => setError(null) };
 }
 
-/** A run that keeps itself up to date over server-sent events. */
+/** A run that keeps itself up to date over server-sent events. `gone` means access was lost. */
 export function useRun(id: string) {
   const { data, error, reload } = useApi<Run>(`/runs/${id}`);
   const [run, setRun] = useState<Run>();
@@ -121,9 +121,20 @@ export function useRun(id: string) {
   const stream = data && isActive(data.status) ? data.seq : null;
   useEffect(() => {
     if (stream === null) return;
+    let retry: ReturnType<typeof setTimeout>;
     const source = new EventSource(`/api/runs/${id}/stream?after=${stream}`);
     source.onopen = () => setConnected(true);
-    source.onerror = () => setConnected(false); // the browser reconnects by itself
+    source.onerror = () => {
+      setConnected(false);
+      // The browser reconnects by itself after a dropped connection, but gives up after an error
+      // page, such as a proxy's 502. Loading the run again opens a new stream once that works.
+      if (source.readyState !== EventSource.CLOSED) return;
+      const again = async () => {
+        await reload();
+        retry = setTimeout(again, 4000); // cancelled when the new stream replaces this effect
+      };
+      retry = setTimeout(again, 1500);
+    };
     source.onmessage = ({ data: text }) => {
       const batch = JSON.parse(text) as Pick<Run, "seq" | "status" | "note" | "nodes" | "events">;
       setRun((now) => {
@@ -137,7 +148,11 @@ export function useRun(id: string) {
       source.close();
       void reload();
     });
-    return () => source.close();
-  }, [id, stream, reload]);
-  return { run, error, connected, reload };
+    return () => {
+      clearTimeout(retry);
+      source.close();
+    };
+  }, [id, stream, data, reload]);
+  const gone = error?.status === 404 || error?.status === 403;
+  return { run: gone ? undefined : run, error, connected: connected || !run || !isActive(run.status), gone: gone && run !== undefined, reload };
 }

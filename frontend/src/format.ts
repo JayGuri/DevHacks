@@ -24,7 +24,7 @@ export const ATTACKS: Record<string, [name: string, what: string]> = {
 };
 
 export const AGGREGATORS: Record<string, [name: string, what: string]> = {
-  fedavg: ["Plain average", "Every update counts equally. One attacker can wreck it."],
+  fedavg: ["Plain average", "Every update counts equally, apart from a cap on its length. A few attackers can still wreck it."],
   trimmed_mean: ["Trimmed mean", "Drops the highest and lowest values for each weight, then averages."],
   coordinate_median: ["Median", "Takes the middle value for each weight."],
   multi_krum: ["Multi-Krum", "Keeps the updates that sit closest to one another."],
@@ -37,7 +37,7 @@ export const TASKS: Record<RunConfig["task"], [name: string, what: string]> = {
 };
 
 export const STATUS: Record<Status, [label: string, tone: "clear" | "caution" | "stop" | "plain"]> = {
-  queued: ["Waiting to start", "caution"],
+  queued: ["Waiting for a free slot", "caution"],
   running: ["Training", "clear"],
   paused: ["Paused", "caution"],
   finished: ["Finished", "plain"],

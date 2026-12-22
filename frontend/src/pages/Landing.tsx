@@ -76,13 +76,13 @@ export function Landing() {
           <Link className="button quiet" to="/learn">How it works</Link>
           {!user && <span className="soft">No account needed.</span>}
         </div>
-        <Problem error={start.error} />
+        {start.error?.runId ? <p className="note">You already have a run in progress. <Link to={`/runs/${start.error.runId}`}>Open it</Link></p> : <Problem error={start.error} />}
       </div>
       <Replay />
       <div className="ways">
-        <section><h2>Attack your own model</h2><p>Pick from seven attacks and five ways of averaging. Change the defence or block a device while training is under way, and see the effect in the next round.</p></section>
+        <section><h2>Attack your own model</h2><p>Pick from seven attacks and five ways of averaging. A skull marks a device set up as an attacker, which the defence is never told. Change the defence or block a device while training is under way, and see the effect in the next round.</p></section>
         <section><h2>Join from your browser</h2><p>Draw a few digits or paste some text. Your browser trains on them and sends the change in weights. The drawings never leave your device. You can also send a bad update on purpose.</p></section>
-        <section><h2>Put a number on privacy</h2><p>Private runs clip every update, add calibrated noise and report exactly how much a single device could have revealed, stopping when your limit is reached.</p></section>
+        <section><h2>Put a number on privacy</h2><p>Private runs clip every update, add calibrated noise and report a provable upper bound on what the run could reveal about any one device. They can stop at a limit you set.</p></section>
       </div>
     </>
   );

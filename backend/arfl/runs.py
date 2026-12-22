@@ -6,18 +6,20 @@ import json
 import time
 from datetime import datetime
 from functools import lru_cache
+from math import ceil
 from typing import Annotated, Literal
 
 import numpy as np
-from fastapi import APIRouter, HTTPException, Request, Response
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, HTTPException, Query, Request, Response
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from .auth import CurrentUser, Db, Viewer, optional_user
 from .db import Run, Session, User
 from .engine.aggregate import AGGREGATORS
 from .engine.attacks import ATTACKS
+from .engine.privacy import epsilon, expected_contributions
 from .engine.simulation import MAX_STALENESS, Config, Simulation
 from .engine.tasks import load_task
 from .projects import project_for
@@ -68,6 +70,9 @@ class RunConfig(BaseModel):
             raise ValueError("Buffer size cannot exceed the number of clients")
         if self.privacy and self.aggregator not in PRIVATE_AGGREGATORS:
             raise ValueError("Private runs support the plain average and trimmed mean only")
+        if self.privacy and self.epsilon_budget and epsilon(1, self.noise_multiplier) > self.epsilon_budget:
+            least = ceil(epsilon(1, self.noise_multiplier))
+            raise ValueError(f"The budget is too small: one round at this noise already costs about {least}")
         return self
 
 
@@ -147,18 +152,37 @@ def list_runs(project_id: str, user: Viewer, db: Db) -> list[RunCard]:
     return [card(r) for r in project.runs]
 
 
-@router.post("/projects/{project_id}/runs", status_code=201)
-def start_run(project_id: str, body: RunIn, user: CurrentUser, db: Db) -> RunCard:
+@router.get("/privacy/estimate")
+def estimate_privacy(
+    noise: Annotated[float, Query(ge=0.01, le=10)],
+    rounds: Annotated[int, Query(ge=1, le=100)],
+    buffer_size: Annotated[int, Query(ge=1, le=12)],
+    clients: Annotated[int, Query(ge=1, le=24)],
+    slow_fraction: Annotated[float, Query(ge=0, le=0.6)],
+    budget: float | None = None,
+) -> dict:
+    """What a private run is likely to spend, and how many rounds a budget allows."""
+
+    def spent(r: int) -> float:
+        return epsilon(expected_contributions(r, buffer_size, clients, slow_fraction), noise)
+
+    allowed = rounds if budget is None else sum(spent(r) <= budget for r in range(1, rounds + 1))
+    return {"epsilon": round(spent(max(allowed, 1)), 1), "rounds": allowed}
+
+
+@router.post("/projects/{project_id}/runs", status_code=201, response_model=RunCard)
+def start_run(project_id: str, body: RunIn, user: CurrentUser, db: Db):
     project, _ = project_for(db, project_id, user, "lead")
-    active = select(func.count()).select_from(Run).where(Run.created_by == user.id, Run.status.in_(ACTIVE))
-    if db.scalar(active):
-        raise HTTPException(409, "You already have a run in progress. Stop it or let it finish first.")
-    if len(manager.live) >= 10:
+    active = db.scalar(select(Run.id).where(Run.created_by == user.id, Run.status.in_(ACTIVE)).limit(1))
+    if active:
+        problem = "You already have a run in progress. Stop it or let it finish first."
+        return JSONResponse({"detail": problem, "run_id": active}, 409)
+    if len(project.runs) >= KEEP_RUNS:
+        raise HTTPException(409, f"This project has {KEEP_RUNS} runs, the most it can hold. Delete one first.")
+    if len(manager.live) >= 20:
         raise HTTPException(503, "The training queue is full. Try again in a few minutes.")
     run = Run(project_id=project.id, created_by=user.id, name=body.name, config=body.config.model_dump())
     db.add(run)
-    for old in project.runs[KEEP_RUNS - 1 :]:
-        db.delete(old)
     db.commit()
     manager.start(run.id, Config(**run.config))
     return card(run)

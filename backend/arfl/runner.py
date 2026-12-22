@@ -1,9 +1,10 @@
 """Runs training in worker threads and keeps the database and live viewers up to date."""
 
 import logging
-from concurrent.futures import ThreadPoolExecutor
+import time
+from collections import deque
 from datetime import timedelta
-from threading import Condition
+from threading import Condition, Thread
 
 import numpy as np
 from sqlalchemy import delete, select, update
@@ -16,6 +17,7 @@ from .settings import settings
 log = logging.getLogger("arfl.runner")
 ACTIVE = ("queued", "running", "paused")
 CHECKPOINT_EVERY = 5  # rounds between saves, so a restart loses little
+PAUSE_LIMIT = 15 * 60  # seconds before a forgotten pause ends the run
 PACE = 0.12  # seconds per update, so people can follow along and live nodes can take part
 
 
@@ -39,10 +41,13 @@ class LiveRun:
             self.events.append(event)
             self.changed.notify_all()
 
-    def set_status(self, status: str) -> None:
+    def set_status(self, status: str, only_from: tuple[str, ...] | None = None) -> bool:
         with self.changed:
+            if only_from and self.status not in only_from:
+                return False
             self.status = status
             self.changed.notify_all()
+            return True
 
     def view(self, after: int = 0) -> dict:
         """Everything since event number `after`, plus current nodes and status."""
@@ -67,7 +72,9 @@ def summarize(rounds: list[dict]) -> dict:
 class Manager:
     def __init__(self):
         self.live: dict[str, LiveRun] = {}
-        self.pool = ThreadPoolExecutor(settings.max_active_runs, thread_name_prefix="run")
+        self.slots = Condition()  # guards the two fields below
+        self.waiting: deque[LiveRun] = deque()
+        self.training = 0
         self.pace = PACE
 
     def recover(self) -> None:
@@ -80,23 +87,56 @@ class Manager:
                 led = select(Member.project_id).where(Member.user_id == guest.id, Member.role == "lead")
                 for project_id in db.scalars(led).all():
                     others = select(Member).where(Member.project_id == project_id, Member.user_id != guest.id)
-                    if db.scalar(others.limit(1)) is None:
+                    heir = db.scalar(others.order_by(Member.role.desc(), Member.joined_at).limit(1))
+                    if heir is None:
                         db.execute(delete(Project).where(Project.id == project_id))
+                    else:  # an existing lead sorts first; otherwise the longest-standing member
+                        heir.role = "lead"
                 db.execute(delete(User).where(User.id == guest.id))
             db.commit()
 
     def start(self, run_id: str, config: Config) -> None:
         live = self.live[run_id] = LiveRun(run_id, config)
-        self.pool.submit(self._run, live)
+        Thread(target=self._run, args=(live,), name=f"run-{run_id[:8]}", daemon=True).start()
+
+    def _enter(self, live: LiveRun) -> bool:
+        """Wait in line for a training slot. False if the run was stopped meanwhile."""
+        with self.slots:
+            self.waiting.append(live)
+            while live.status == "queued" and (
+                self.training >= settings.max_active_runs or self.waiting[0] is not live
+            ):
+                self.slots.wait(0.5)
+            self.waiting.remove(live)
+            entered = live.set_status("running", only_from=("queued",))
+            self.training += entered
+            self.slots.notify_all()
+            return entered
+
+    def _leave(self) -> None:
+        with self.slots:
+            self.training -= 1
+            self.slots.notify_all()
+
+    def _paused(self, live: LiveRun) -> bool:
+        """Hand the slot to someone else while paused. False if the run should end."""
+        self._leave()
+        deadline = time.monotonic() + PAUSE_LIMIT
+        with live.changed:
+            while live.status == "paused":
+                if not live.changed.wait(max(0, deadline - time.monotonic())) and time.monotonic() >= deadline:
+                    live.note = "Stopped after being paused for 15 minutes, so others could train."
+                    live.status = "stopped"
+        return self._enter(live)
 
     def _run(self, live: LiveRun) -> None:
+        holding = False
         try:
-            if live.status == "stopped":
+            if not (holding := self._enter(live)):
                 return
             sim = Simulation(live.config)
             with live.changed:
                 live.sim = sim
-            live.set_status("running")
             self._save(live)
             for event in sim.events():
                 live.record(event)
@@ -104,10 +144,11 @@ class Manager:
                     self._save(live)
                 with live.changed:
                     live.changed.wait_for(lambda: live.status != "running", timeout=self.pace)
-                    while live.status == "paused":
-                        live.changed.wait(1)
-                    if live.status == "stopped":
-                        break
+                if live.status == "paused":
+                    self._save(live)
+                    holding = self._paused(live)
+                if live.status != "running":
+                    break
             if live.status == "running":
                 if sim.version < live.config.rounds:
                     live.note = (
@@ -120,6 +161,8 @@ class Manager:
             log.exception("run %s failed", live.id)
             live.status, live.note = "failed", "Training hit an unexpected error."
         finally:
+            if holding:
+                self._leave()
             try:
                 self._save(live)
             except Exception:
@@ -149,11 +192,11 @@ class Manager:
     def control(self, run_id: str, action: str) -> bool:
         live = self.live.get(run_id)
         allowed = {"pause": ("running",), "resume": ("paused",), "stop": ACTIVE}[action]
-        if live is None or live.status not in allowed:
+        after = {"pause": "paused", "resume": "queued", "stop": "stopped"}[action]
+        if live is None or not live.set_status(after, only_from=allowed):
             return False
-        live.set_status({"pause": "paused", "resume": "running", "stop": "stopped"}[action])
-        if live.sim is None and action == "stop":
-            self._save(live)
+        with self.slots:
+            self.slots.notify_all()
         return True
 
     def stop(self, run_id: str) -> None:
@@ -161,7 +204,7 @@ class Manager:
 
     def running(self, run_id: str) -> LiveRun | None:
         live = self.live.get(run_id)
-        return live if live and live.sim and live.status in ("running", "paused") else None
+        return live if live and live.sim and live.status in ACTIVE else None
 
 
 def _pack(params: Array) -> bytes:

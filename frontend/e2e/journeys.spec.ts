@@ -69,7 +69,7 @@ test("a guest starts a run, trains in the browser, steers it and tries the model
 
   await expect(page.getByText(/running in your browser/)).toBeVisible();
   await draw(page, "7");
-  await expect(page.getByText("Defended model: 7", { exact: true })).toBeVisible();
+  await expect(page.getByText("This run: 7", { exact: true })).toBeVisible();
   expect(problems).toEqual([]);
 });
 
@@ -96,7 +96,7 @@ test("two people: ask, approve, watch together, remove", async ({ page: lead, br
   await lead.getByRole("radio", { name: /Learning Shakespeare/ }).check();
   await lead.getByRole("button", { name: "Start run" }).click();
   await expect(lead.getByRole("heading", { name: "Learning Shakespeare" })).toBeVisible();
-  await expect(lead.getByText(/Round [3-9] of 60/)).toBeVisible({ timeout: 40_000 });
+  await expect(lead.getByText(/Round [3-9] of 40/)).toBeVisible({ timeout: 40_000 });
 
   await other.goto(lead.url());
   await expect(other.getByRole("button", { name: "Pause" })).toHaveCount(0);
@@ -150,6 +150,49 @@ test("accounts: wrong password, sign out, sign back in, return to where you were
   await page.getByLabel("Password").fill("a long password");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/learn$/);
+});
+
+test("the live view recovers from a proxy error, and says so when access is lost", async ({ page: lead, browser }) => {
+  await signUp(lead, "Lead");
+  await createProject(lead, "Shaky lab");
+  const code = await lead.locator(".code").innerText();
+  await lead.getByRole("button", { name: "New run", exact: true }).click();
+  await lead.getByRole("button", { name: "Start run" }).click();
+  await expect(lead.getByText(/Round [1-9] of 40/)).toBeVisible({ timeout: 40_000 });
+
+  const other = await (await browser.newContext()).newPage();
+  await signUp(other, "Friend");
+  await other.getByLabel("Have an invite code?").fill(code);
+  await other.getByRole("button", { name: "Join project" }).click();
+  await expect(other.getByRole("heading", { name: "Shaky lab" })).toBeVisible();
+  let broken = 1;
+  await other.route("**/stream?*", (route) => (broken-- > 0 ? route.fulfill({ status: 502, body: "bad gateway" }) : route.continue()));
+  await other.goto(lead.url());
+  await expect(other.getByText(/Connection lost/)).toBeVisible();
+  await expect(other.getByText(/Connection lost/)).toHaveCount(0);
+
+  await lead.getByRole("button", { name: "Pause" }).click();
+  await lead.getByRole("link", { name: "Shaky lab" }).click();
+  await lead.getByRole("button", { name: "Remove", exact: true }).click();
+  await lead.getByRole("button", { name: "Remove person" }).click();
+  await expect(other.getByRole("heading", { name: /no longer have access/ })).toBeVisible({ timeout: 30_000 });
+});
+
+test("the keyboard alone is enough to take part and read a verdict", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start a run now" }).press("Enter");
+  await expect(page.getByText(/Round [1-9] of 40/)).toBeVisible({ timeout: 40_000 });
+  await page.getByRole("button", { name: "Take part" }).press("Enter");
+  await page.getByRole("button", { name: "Add five sample digits" }).press("Enter");
+  await page.getByRole("button", { name: "Train and send" }).press("Enter");
+  await expect(page.getByText(/averaged into the shared model|Refused:/).first()).toBeVisible();
+  await page.getByRole("button", { name: /^Device 6,/ }).press("Enter");
+  await expect(page.locator(".verdicts .no").first()).toBeVisible();
+  await page.getByRole("tab", { name: "Take part" }).press("ArrowRight");
+  await page.getByRole("button", { name: "Use a sample digit" }).press("Enter");
+  await expect(page.getByText(/^This run: (\d|no idea)$/)).toBeVisible();
+  await page.getByRole("button", { name: "Stop" }).press("Enter");
+  await expect(page.locator("h1")).toBeFocused();
 });
 
 for (const width of [360, 768, 1440]) {

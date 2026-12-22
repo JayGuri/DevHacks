@@ -1,13 +1,14 @@
 import subprocess
 import sys
 import time
+from datetime import timedelta
 
 import numpy as np
 import pytest
 from conftest import QUICK, finish
 from fastapi.testclient import TestClient
 
-from arfl.db import Run, Session
+from arfl.db import Project, Run, Session, User, now
 from arfl.main import app
 from arfl.runner import manager
 
@@ -250,6 +251,86 @@ def test_samples_show_what_nodes_train_on(lead, project):
     run_id = start(lead, project).json()["id"]
     samples = lead.get(f"/api/runs/{run_id}/samples").json()
     assert len(samples) == 6 and len(samples["n01"]["labels"]) == 8
+
+
+def until(check, seconds=20):
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        if check():
+            return
+        time.sleep(0.02)
+    raise AssertionError("it never happened")
+
+
+def test_paused_runs_do_not_hold_up_other_people(person):
+    for i in range(3):  # more than there are training slots
+        client = person(f"idle{i}")
+        mine = client.post("/api/projects", json={"name": "P"}).json()
+        run_id = start(client, mine, rounds=100).json()["id"]
+        until(lambda c=client, r=run_id: c.get(f"/api/runs/{r}").json()["status"] == "running")
+        assert client.post(f"/api/runs/{run_id}/control", json={"action": "pause"}).status_code == 204
+    busy = person("busy")
+    mine = busy.post("/api/projects", json={"name": "P"}).json()
+    assert finish(busy, start(busy, mine).json()["id"])["status"] == "finished"
+    client.post(f"/api/runs/{run_id}/control", json={"action": "resume"})
+    until(lambda: client.get(f"/api/runs/{run_id}").json()["status"] == "running")
+
+
+def test_a_run_stopped_in_the_queue_leaves_no_trace(person, monkeypatch):
+    monkeypatch.setattr("arfl.settings.settings.max_active_runs", 0)
+    client = person("waiting")
+    mine = client.post("/api/projects", json={"name": "P"}).json()
+    run_id = start(client, mine).json()["id"]
+    client.post(f"/api/runs/{run_id}/control", json={"action": "stop"})
+    until(lambda: not manager.live)
+    assert client.get(f"/api/runs/{run_id}").json()["status"] == "stopped"
+
+
+def test_a_forgotten_pause_ends(lead, project, monkeypatch):
+    monkeypatch.setattr("arfl.runner.PAUSE_LIMIT", 0.1)
+    run_id = start(lead, project, rounds=100).json()["id"]
+    until(lambda: lead.get(f"/api/runs/{run_id}").json()["status"] == "running")
+    lead.post(f"/api/runs/{run_id}/control", json={"action": "pause"})
+    run = finish(lead, run_id)
+    assert run["status"] == "stopped" and "15 minutes" in run["note"]
+
+
+def test_a_second_run_points_to_the_first(lead, project):
+    first = start(lead, project, rounds=100).json()["id"]
+    second = start(lead, project)
+    assert second.status_code == 409 and second.json()["run_id"] == first
+
+
+def test_full_projects_refuse_instead_of_deleting(lead, project, monkeypatch):
+    monkeypatch.setattr("arfl.runs.KEEP_RUNS", 1)
+    first = finish(lead, start(lead, project).json()["id"])
+    assert start(lead, project).status_code == 409
+    assert lead.get(f"/api/runs/{first['id']}").status_code == 200
+
+
+def test_privacy_budget_is_checked_before_starting(lead, project):
+    refused = start(lead, project, privacy=True, noise_multiplier=0.3, epsilon_budget=5)
+    assert refused.status_code == 422 and "too small" in refused.json()["detail"]
+    query = {"noise": 1, "rounds": 40, "buffer_size": 12, "clients": 24, "slow_fraction": 0.25}
+    free = lead.get("/api/privacy/estimate", params=query).json()
+    capped = lead.get("/api/privacy/estimate", params=query | {"budget": 20}).json()
+    assert free["rounds"] == 40 and capped["rounds"] < 40 and capped["epsilon"] <= 20
+
+
+def test_a_shared_project_outlives_its_guest_lead(person):
+    guest = TestClient(app)
+    guest_id = guest.post("/api/auth/guest").json()["id"]
+    shared = guest.post("/api/projects", json={"name": "Shared"}).json()
+    alone = guest.post("/api/projects", json={"name": "Alone"}).json()
+    bob = person("bob")
+    bob.post("/api/join", json={"code": shared["invite_code"]})
+    with Session() as db:
+        db.get(User, guest_id).created_at = now() - timedelta(days=8)
+        db.commit()
+    manager.recover()
+    assert bob.get(f"/api/projects/{shared['id']}").json()["role"] == "lead"
+    with Session() as db:
+        assert db.get(Project, alone["id"]) is None and db.get(User, guest_id) is None
 
 
 # -- app ----------------------------------------------------------------------------------------

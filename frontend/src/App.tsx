@@ -1,8 +1,8 @@
 import { Bell, Moon, Sun, UserRound } from "lucide-react";
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from "react-router";
-import { api, useApi, type Notice, type User } from "./api";
-import { ago, plural } from "./format";
+import { api, useApi, type ApiError, type Notice, type User } from "./api";
+import { ago } from "./format";
 import { Account } from "./pages/Account";
 import { Landing } from "./pages/Landing";
 import { Loading, Session, useSession, useTitle } from "./ui";
@@ -38,7 +38,9 @@ function Menu({ label, icon, count = 0, onOpen, children }: { label: string; ico
   useEffect(() => {
     if (!open) return;
     const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+      if (e instanceof KeyboardEvent ? e.key !== "Escape" : ref.current?.contains(e.target as Node)) return;
+      setOpen(false);
+      if (e instanceof KeyboardEvent) ref.current?.querySelector("button")?.focus();
     };
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", close);
@@ -150,15 +152,17 @@ function Pages() {
 
 export function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
-  useEffect(() => void api<User | null>("GET", "/auth/me").then(setUser, () => setUser(null)), []);
-  if (user === undefined) return <main><Loading what="ARFL" /></main>;
+  const [failed, setFailed] = useState<ApiError>();
+  const load = () => void api<User | null>("GET", "/auth/me").then((u) => { setFailed(undefined); setUser(u); }, setFailed);
+  useEffect(load, []);
+  if (user === undefined) return <main>{failed ? <div className="empty"><h1>ARFL is not answering</h1><p>{failed.message}</p><button className="button" onClick={load}>Try again</button></div> : <Loading what="ARFL" />}</main>;
   return (
     <Session.Provider value={{ user, setUser }}>
       <BrowserRouter>
         <a className="skip" href="#main">Skip to content</a>
         <Header />
         <Pages />
-        <footer className="site"><div><span>Asynchronous robust federated learning</span><span>{plural(120, "real handwriting contributor")} and 40 Shakespeare characters supply the data</span></div></footer>
+        <footer className="site"><div><span>Asynchronous robust federated learning</span><span>Data: 120 people's handwriting and 40 Shakespeare characters. <a href="https://github.com/JayGuri/DevHacks">Source code on GitHub</a></span></div></footer>
       </BrowserRouter>
     </Session.Provider>
   );

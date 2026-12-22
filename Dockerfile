@@ -13,7 +13,7 @@ COPY backend/pyproject.toml ./
 COPY backend/arfl ./arfl
 COPY backend/migrations ./migrations
 COPY backend/alembic.ini ./
-RUN pip install --no-cache-dir -e . && useradd --create-home app && chown app .
+RUN pip install --no-cache-dir -e . && useradd --create-home app && mkdir state && chown app . state
 COPY --from=web /web/dist /app/frontend/dist
 USER app
 EXPOSE 8000

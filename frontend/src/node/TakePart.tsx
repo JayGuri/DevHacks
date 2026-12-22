@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { request, useAction, type Run, type UpdateEvent } from "../api";
 import { late, plural, REASONS } from "../format";
 import { Field, Problem, useSession } from "../ui";
-import { clearPad, Digit, DrawPad, readPad } from "./DrawPad";
+import { clearPad, Digit, DrawPad, readPad, sampleDigits } from "./DrawPad";
 import { sizeOf } from "./mlp";
 import { centreInk, TASKS, textExamples } from "./tasks";
 import type { Job } from "./worker";
@@ -24,7 +24,7 @@ const train = (job: Job) =>
     worker.postMessage(job);
   });
 
-export function TakePart({ run }: { run: Run }) {
+export function TakePart({ run, detecting }: { run: Run; detecting: boolean }) {
   const { user } = useSession();
   const { shape, lr } = TASKS[run.config.task];
   const digits = run.config.task === "digits";
@@ -46,6 +46,12 @@ export function TakePart({ run }: { run: Run }) {
     if (pixels) setDrawings([...drawings, { pixels, label }]);
     clearPad(pad.current!);
     setInked(false);
+  };
+
+  const addSamples = () => {
+    const pool = sampleDigits("train");
+    const from = Math.floor(Math.random() * (pool.length - 5));
+    setDrawings([...drawings, ...pool.slice(from, from + 5)]);
   };
 
   const send = useAction(async () => {
@@ -74,6 +80,7 @@ export function TakePart({ run }: { run: Run }) {
               <legend>{inked ? "Which digit is that?" : "Draw a digit, then say which it is"}</legend>
               <div className="keys">{Array.from({ length: 10 }, (_, n) => <button key={n} disabled={!inked} onClick={() => add(n)}>{n}</button>)}</div>
             </fieldset>
+            <div><button className="button quiet small" onClick={addSamples}>Add five sample digits</button></div>
             <div>
               <p className="soft" style={{ marginBottom: "0.5rem" }}>{drawings.length ? `${plural(drawings.length, "example")}. Select one to remove it.` : "Three or more examples are needed. More variety gives a more useful update."}</p>
               <div className="thumbs">{drawings.map((d, i) => <button key={i} className="thumb" aria-label={`Remove example ${i + 1}, a ${d.label}`} onClick={() => setDrawings(drawings.filter((_, j) => j !== i))}><Digit pixels={d.pixels} />{d.label}</button>)}</div>
@@ -83,7 +90,10 @@ export function TakePart({ run }: { run: Run }) {
       ) : (
         <Field label="Text to train on" hint="Letters, spaces and common punctuation are used. The first 3,000 characters count.">{(p) => <textarea {...p} rows={6} value={text} onChange={(e) => setText(e.target.value)} />}</Field>
       )}
-      <Field label="How will you behave?" hint={behaviour === "honest" ? undefined : "One update is not enough to judge anyone, so the first may get through. Keep going and the defence should notice."}>
+      <Field label="How will you behave?" hint={behaviour === "honest" ? undefined : run.config.privacy
+        ? "Private runs don't judge updates, so this will get through. The size limit is all that holds it back."
+        : detecting ? "One update is not enough to judge anyone, so the first may get through. Keep going and the defence should notice."
+        : "Detection is off, so nothing will refuse this. Watch what it does to the accuracy."}>
         {(p) => (
           <select {...p} style={{ maxWidth: "24rem" }} value={behaviour} onChange={(e) => setBehaviour(e.target.value as Behaviour)}>
             <option value="honest">Honestly</option><option value="flip">Send the opposite of what I learned</option><option value="labels">Train on the wrong labels</option>
@@ -99,7 +109,7 @@ export function TakePart({ run }: { run: Run }) {
         {sent && (verdict
           ? <p className={`note ${verdict.accepted ? "clear" : "stop"}`}><strong>{REASONS[verdict.reason]}</strong>{verdict.accepted ? ` and averaged into the shared model, ${late(verdict.staleness)}.` : "."}{verdict.norm > 0 && ` Agreement with the other devices: ${verdict.alignment.toFixed(2)}.`}
               {sent.honest && verdict.reason === "direction" && " Judgement rests on your last few updates, so earlier bad ones still count. Late in training, a few examples also say too little to look clearly honest: add more, or join a run earlier."}
-              {!sent.honest && verdict.accepted && " Your record is still too short or too good to refuse. Send another."}</p>
+              {!sent.honest && verdict.accepted && detecting && " Your record is still too short or too good to refuse. Send another."}</p>
           : <p className="note">Trained on {plural(sent.examples, "example")} from version {sent.version} and sent. Waiting for the verdict.</p>)}
       </div>
     </div>

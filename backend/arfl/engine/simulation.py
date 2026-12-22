@@ -44,7 +44,7 @@ class Config:
     rounds: int = 40
     buffer_size: int = 8
     skew: float = 0.5  # Dirichlet alpha: lower means less alike
-    samples: int = 300
+    samples: int | None = None  # per device; None takes the task's default
     local_epochs: int = 2
     privacy: bool = False
     noise_multiplier: float = 1.0
@@ -95,7 +95,7 @@ class Simulation:
         self.x_test = self.task.encode(self.task.x_test)
         self.nodes: dict[str, Node] = {}
 
-        shards = partition(self.task, c.clients, c.skew, c.samples, self.rng)
+        shards = partition(self.task, c.clients, c.skew, c.samples or self.task.per_client, self.rng)
         attackers = round(c.clients * c.byzantine_fraction) if c.attack != "none" else 0
         order = self.rng.permutation(c.clients)
         bad = set(order[:attackers].tolist())
@@ -115,7 +115,8 @@ class Simulation:
             self.nodes[node] = Node(node, kind, samples=len(shard))
             self._dispatch(node)
 
-    # -- controls, safe to call between events -------------------------------------------
+    # -- controls, called from other threads. Each one is a single atomic write, and the loop
+    #    reads every tunable setting at most once per step.
 
     def submit(self, node: str, version: int, delta: Array, samples: int, owner: str) -> None:
         """Queue an update from a live node. It meets the same checks as every other node."""
@@ -199,10 +200,11 @@ class Simulation:
         rows *= np.minimum(1, limit / (norms + 1e-12))[:, None]
         rows *= np.array([staleness_weight(s) for _, _, s, _ in self.buffer], np.float32)[:, None]
         trust = np.array([t for _, _, _, t in self.buffer], np.float32)
-        step = aggregate(c.aggregator, rows, trust, c.byzantine_fraction)
+        rule = c.aggregator  # read once: it can change meanwhile, and the noise must match the rule
+        step = aggregate(rule, rows, trust, c.byzantine_fraction)
         contributors = [n for n, _, _, _ in self.buffer]
         if c.privacy:
-            bound = sensitivity(c.aggregator, len(rows), c.clip, c.byzantine_fraction)
+            bound = sensitivity(rule, len(rows), c.clip, c.byzantine_fraction)
             for n in set(contributors):  # one release each; repeats raise the noise below
                 self.exposure[n] = self.exposure.get(n, 0) + 1
             # A client appearing twice in one buffer moves it twice as far.
@@ -227,7 +229,7 @@ class Simulation:
             "twinAccuracy": round(twin[0], 4) if twin else None,
             "twinLoss": round(min(twin[1], 99), 4) if twin else None,
             "epsilon": round(self.spent(), 3) if c.privacy else None,
-            "aggregator": c.aggregator,
+            "aggregator": rule,
             "contributors": contributors,
             **self.confusion,
         }

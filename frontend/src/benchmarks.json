@@ -1,69 +1,140 @@
 {
-  "seeds": 3,
-  "rows": [
-    {
-      "attack": "none",
-      "undefended": 0.892,
-      "averaging": 0.903,
-      "defended": 0.902,
-      "caught": null,
-      "refused": 0.03
-    },
-    {
-      "attack": "sign_flipping",
-      "undefended": 0.103,
-      "averaging": 0.724,
-      "defended": 0.894,
-      "caught": 0.97,
-      "refused": 0.048
-    },
-    {
-      "attack": "gradient_scaling",
-      "undefended": 0.097,
-      "averaging": 0.826,
-      "defended": 0.896,
-      "caught": 0.991,
-      "refused": 0.049
-    },
-    {
-      "attack": "gaussian_noise",
-      "undefended": 0.875,
-      "averaging": 0.899,
-      "defended": 0.899,
-      "caught": 0.982,
-      "refused": 0.047
-    },
-    {
-      "attack": "random_noise",
-      "undefended": 0.901,
-      "averaging": 0.887,
-      "defended": 0.899,
-      "caught": 0.963,
-      "refused": 0.046
-    },
-    {
-      "attack": "zero_gradient",
-      "undefended": 0.9,
-      "averaging": 0.882,
-      "defended": 0.898,
-      "caught": 1.0,
-      "refused": 0.05
-    },
-    {
-      "attack": "label_flipping",
-      "undefended": 0.732,
-      "averaging": 0.86,
-      "defended": 0.896,
-      "caught": 0.919,
-      "refused": 0.039
-    },
-    {
-      "attack": "a_little_is_enough",
-      "undefended": 0.9,
-      "averaging": 0.888,
-      "defended": 0.892,
-      "caught": 0.0,
-      "refused": 0.06
-    }
-  ]
+  "digits": {
+    "seeds": 3,
+    "rows": [
+      {
+        "attack": "none",
+        "undefended": 0.892,
+        "averaging": 0.903,
+        "defended": 0.902,
+        "caught": null,
+        "refused": 0.03
+      },
+      {
+        "attack": "sign_flipping",
+        "undefended": 0.103,
+        "averaging": 0.724,
+        "defended": 0.894,
+        "caught": 0.97,
+        "refused": 0.048
+      },
+      {
+        "attack": "gradient_scaling",
+        "undefended": 0.097,
+        "averaging": 0.826,
+        "defended": 0.896,
+        "caught": 0.991,
+        "refused": 0.049
+      },
+      {
+        "attack": "gaussian_noise",
+        "undefended": 0.875,
+        "averaging": 0.899,
+        "defended": 0.899,
+        "caught": 0.982,
+        "refused": 0.047
+      },
+      {
+        "attack": "random_noise",
+        "undefended": 0.901,
+        "averaging": 0.887,
+        "defended": 0.899,
+        "caught": 0.963,
+        "refused": 0.046
+      },
+      {
+        "attack": "zero_gradient",
+        "undefended": 0.9,
+        "averaging": 0.882,
+        "defended": 0.898,
+        "caught": 1.0,
+        "refused": 0.05
+      },
+      {
+        "attack": "label_flipping",
+        "undefended": 0.732,
+        "averaging": 0.86,
+        "defended": 0.896,
+        "caught": 0.919,
+        "refused": 0.039
+      },
+      {
+        "attack": "a_little_is_enough",
+        "undefended": 0.9,
+        "averaging": 0.888,
+        "defended": 0.892,
+        "caught": 0.0,
+        "refused": 0.06
+      }
+    ]
+  },
+  "shakespeare": {
+    "seeds": 2,
+    "rows": [
+      {
+        "attack": "none",
+        "undefended": 0.251,
+        "averaging": 0.337,
+        "defended": 0.336,
+        "caught": null,
+        "refused": 0.0
+      },
+      {
+        "attack": "sign_flipping",
+        "undefended": 0.095,
+        "averaging": 0.281,
+        "defended": 0.326,
+        "caught": 0.951,
+        "refused": 0.013
+      },
+      {
+        "attack": "gradient_scaling",
+        "undefended": 0.061,
+        "averaging": 0.337,
+        "defended": 0.321,
+        "caught": 0.986,
+        "refused": 0.024
+      },
+      {
+        "attack": "gaussian_noise",
+        "undefended": 0.292,
+        "averaging": 0.333,
+        "defended": 0.327,
+        "caught": 0.986,
+        "refused": 0.052
+      },
+      {
+        "attack": "random_noise",
+        "undefended": 0.33,
+        "averaging": 0.322,
+        "defended": 0.325,
+        "caught": 0.945,
+        "refused": 0.0
+      },
+      {
+        "attack": "zero_gradient",
+        "undefended": 0.326,
+        "averaging": 0.317,
+        "defended": 0.327,
+        "caught": 1.0,
+        "refused": 0.024
+      },
+      {
+        "attack": "label_flipping",
+        "undefended": 0.27,
+        "averaging": 0.318,
+        "defended": 0.327,
+        "caught": 0.945,
+        "refused": 0.009
+      },
+      {
+        "attack": "a_little_is_enough",
+        "undefended": 0.315,
+        "averaging": 0.324,
+        "defended": 0.326,
+        "caught": 0.0,
+        "refused": 0.0
+      }
+    ]
+  }
 }

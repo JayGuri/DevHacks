@@ -1,4 +1,7 @@
-"""Reproduce docs/BENCHMARKS.md and the table on the How it works page.   python benchmarks/run.py [seeds]"""
+"""Reproduce docs/BENCHMARKS.md and the table on the How it works page.
+
+python benchmarks/run.py [seeds] [digits|shakespeare]
+"""
 
 import os
 
@@ -17,11 +20,14 @@ from arfl.engine.aggregate import AGGREGATORS
 from arfl.engine.attacks import ATTACKS
 from arfl.engine.simulation import Config, Simulation
 
+TASK = sys.argv[2] if len(sys.argv) > 2 else "digits"
+
 
 def one(job: tuple[str, str, bool, int]) -> tuple:
     attack, aggregator, detection, seed = job
+    extra = {"task": TASK, "local_epochs": 1} if TASK == "shakespeare" else {}
     twin = detection and aggregator == "trimmed_mean"  # the undefended copy is the same in every column
-    sim = Simulation(Config(attack=attack, aggregator=aggregator, detection=detection, seed=seed, twin=twin))
+    sim = Simulation(Config(attack=attack, aggregator=aggregator, detection=detection, seed=seed, twin=twin, **extra))
     last = [e for e in sim.events() if e["type"] == "round"][-3:]
     c = sim.confusion
     recall = c["tp"] / max(c["tp"] + c["fn"], 1)
@@ -31,7 +37,8 @@ def one(job: tuple[str, str, bool, int]) -> tuple:
 
 def main() -> None:
     seeds = range(1, 1 + int(sys.argv[1] if len(sys.argv) > 1 else 3))
-    modes = [(a, d) for d in (False, True) for a in AGGREGATORS]
+    aggregators = list(AGGREGATORS) if TASK == "digits" else ["trimmed_mean"]  # the slower task: one rule
+    modes = [(a, d) for d in (False, True) for a in aggregators]
     jobs = [(atk, a, d, s) for atk in ATTACKS for a, d in modes for s in seeds]
     with ProcessPoolExecutor(min(3, os.cpu_count() or 1)) as pool:
         results = dict(zip(jobs, pool.map(one, jobs), strict=True))
@@ -41,9 +48,9 @@ def main() -> None:
 
     for detection in (False, True):
         print(f"\nTest accuracy, SABD {'on' if detection else 'off'} (mean of {len(seeds)} seeds)\n")
-        print("| Attack | " + " | ".join(AGGREGATORS) + " |\n|---|" + "---:|" * len(AGGREGATORS))
+        print("| Attack | " + " | ".join(aggregators) + " |\n|---|" + "---:|" * len(aggregators))
         for attack in ATTACKS:
-            print(f"| {attack} | " + " | ".join(f"{cell(attack, a, detection, 0):.1%}" for a in AGGREGATORS) + " |")
+            print(f"| {attack} | " + " | ".join(f"{cell(attack, a, detection, 0):.1%}" for a in aggregators) + " |")
     print("\nDetection (SABD on, trimmed mean) and the undefended twin\n")
     print("| Attack | Attack updates caught | Honest updates refused | Undefended accuracy |\n|---|---:|---:|---:|")
     for attack in ATTACKS:
@@ -63,7 +70,9 @@ def main() -> None:
         for attack in ATTACKS
     ]
     out = Path(__file__).resolve().parents[2] / "frontend" / "src" / "benchmarks.json"
-    out.write_text(json.dumps({"seeds": len(seeds), "rows": rows}, indent=2) + "\n", encoding="utf8")
+    data = json.loads(out.read_text(encoding="utf8")) if out.is_file() else {}
+    data[TASK] = {"seeds": len(seeds), "rows": rows}
+    out.write_text(json.dumps(data, indent=2) + "\n", encoding="utf8")
 
 
 if __name__ == "__main__":

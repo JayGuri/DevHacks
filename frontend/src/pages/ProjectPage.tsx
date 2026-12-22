@@ -9,13 +9,13 @@ import { NewRun } from "./NewRun";
 
 const COLORS = ["var(--defended)", "var(--undefended)", "var(--third)"];
 
-function Compare({ ids }: { ids: string[] }) {
+function Compare({ ids, version }: { ids: string[]; version: string }) {
   const [runs, setRuns] = useState<Run[]>([]);
   const load = useAction(async () => setRuns(await Promise.all(ids.map((id) => api<Run>("GET", `/runs/${id}`)))));
   const key = ids.join();
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- load is rebuilt on every render; only the ids matter
-  useEffect(() => void load.run(), [key]);
-  if (load.error) return <Problem error={load.error} retry={() => load.run()} />;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- load is rebuilt on every render; only which runs, and how far they are, matter
+  useEffect(() => void load.run(), [key, version]);
+  if (load.error && !runs.length) return <Problem error={load.error} retry={() => load.run()} />;
   const shown = runs.filter((r) => ids.includes(r.id));
   if (!shown.length) return <Loading what="comparison" />;
   const label = (r: Run) => (shown.filter((o) => o.name === r.name).length > 1 ? `${r.name} (${shown.indexOf(r) + 1})` : r.name);
@@ -33,6 +33,7 @@ function Compare({ ids }: { ids: string[] }) {
 function Runs({ project, onNew }: { project: Project; onNew: () => void }) {
   const { data, error, reload } = useApi<RunCard[]>(`/projects/${project.id}/runs`);
   const [picked, setPicked] = useState<string[]>([]);
+  const task = data?.find((r) => r.id === picked[0])?.config.task; // different tasks have no common scale
   const training = data?.some((r) => isActive(r.status));
   useEffect(() => {
     if (!training) return;
@@ -51,25 +52,25 @@ function Runs({ project, onNew }: { project: Project; onNew: () => void }) {
   return (
     <>
       <div className="scroll">
-        <table>
-          <thead><tr><th><span className="sr">Compare</span></th><th>Run</th><th>Setup</th><th>Status</th><th className="num">Accuracy</th><th className="num">Undefended</th></tr></thead>
+        <table className="runs">
+          <thead><tr><th><span className="sr">Compare</span></th><th>Run</th><th>Setup</th><th>Status</th><th className="num">Accuracy</th><th className="num">No protection</th></tr></thead>
           <tbody>
             {data.map((r) => (
               <tr key={r.id}>
-                <td><input type="checkbox" aria-label={`Compare ${r.name}`} checked={picked.includes(r.id)} disabled={!r.summary.round || (picked.length === 3 && !picked.includes(r.id))} onChange={(e) => setPicked(e.target.checked ? [...picked, r.id] : picked.filter((i) => i !== r.id))} /></td>
+                <td><input type="checkbox" aria-label={`Compare ${r.name}`} checked={picked.includes(r.id)} disabled={!picked.includes(r.id) && (!r.summary.round || picked.length === 3 || (task !== undefined && r.config.task !== task))} onChange={(e) => setPicked(e.target.checked ? [...picked, r.id] : picked.filter((i) => i !== r.id))} /></td>
                 <td><Link to={`/runs/${r.id}`}>{r.name}</Link><br /><span className="soft">{ago(r.created_at)}</span></td>
-                <td>{TASKS[r.config.task][0]}<br /><span className="soft">{ATTACKS[r.config.attack][0]} vs {AGGREGATORS[r.config.aggregator][0].toLowerCase()}{r.config.privacy ? ", private" : r.config.detection ? " and detection" : ""}</span></td>
-                <td><StatusTag status={r.status} /></td>
-                <td className="num"><strong>{percent(r.summary.accuracy)}</strong></td>
-                <td className="num">{percent(r.summary.twinAccuracy)}</td>
+                <td className="setup">{TASKS[r.config.task][0]}<br /><span className="soft">{ATTACKS[r.config.attack][0]}, {AGGREGATORS[r.config.aggregator][0].toLowerCase()}{r.config.privacy ? ", private" : r.config.detection ? " and detection" : ""}</span></td>
+                <td className="state"><StatusTag status={r.status} /></td>
+                <td className="num main"><strong>{percent(r.summary.accuracy)}</strong></td>
+                <td className="num twin"><span className="only-small">No protection </span>{percent(r.summary.twinAccuracy)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       {data.length > 1 && (picked.length > 1
-        ? <div style={{ marginTop: "1.5rem" }}><h3 style={{ marginBottom: "0.75rem" }}>Comparison</h3><Compare ids={picked} /></div>
-        : <p className="soft" style={{ marginTop: "0.9rem" }}>Tick two or three runs to compare them.</p>)}
+        ? <div style={{ marginTop: "1.5rem" }}><h3 style={{ marginBottom: "0.75rem" }}>Comparison</h3><Compare ids={picked} version={data.filter((r) => picked.includes(r.id)).map((r) => `${r.status}${r.summary.round}`).join()} /></div>
+        : <p className="soft" style={{ marginTop: "0.9rem" }}>Tick two or three runs of the same task to compare them.</p>)}
     </>
   );
 }

@@ -14,7 +14,7 @@ has mu = sqrt(T)/multiplier (Dong, Roth & Su, 2022). We report the most-exposed 
 claim no subsampling amplification: arrivals in an asynchronous system are not random samples.
 """
 
-from math import erf, exp, sqrt
+from math import erfc, exp, sqrt
 
 from .aggregate import trim_count
 
@@ -29,8 +29,15 @@ def sensitivity(method: str, n: int, clip: float, byzantine_fraction: float) -> 
     return 2 * clip
 
 
+def expected_contributions(rounds: int, buffer_size: int, clients: int, slow_fraction: float) -> int:
+    """Roughly how often the busiest device contributes. Slow ones take part a quarter as often,
+    and the quickest about 25% more than the average fast one."""
+    per_round = buffer_size / (clients * (1 - 0.75 * slow_fraction))
+    return max(1, round(1.25 * rounds * per_round))
+
+
 def _phi(x: float) -> float:
-    return (1 + erf(x / sqrt(2))) / 2
+    return erfc(-x / sqrt(2)) / 2  # keeps precision far into the tail
 
 
 def epsilon(contributions: int, multiplier: float, delta: float = DELTA) -> float:

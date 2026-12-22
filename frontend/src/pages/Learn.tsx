@@ -1,7 +1,9 @@
 import { Link } from "react-router";
-import data from "../benchmarks.json";
+import benchmarks from "../benchmarks.json";
 import { AGGREGATORS, ATTACKS, percent, plural } from "../format";
 import { useTitle } from "../ui";
+
+const data = benchmarks.digits;
 
 export default function Learn() {
   useTitle("How it works");
@@ -17,7 +19,7 @@ export default function Learn() {
 
       <h2>Telling late from hostile</h2>
       <p>A late update looks odd. It was computed for a model that no longer exists, so it may point somewhere different from everyone else's. Simple detectors punish slow devices for this.</p>
-      <p>ARFL uses the delay as evidence instead. If a device started from version 12 and the model is now at version 15, the server already knows where the model went from that same starting point. Honest training should have pushed in broadly the same direction. An attacker can't know what that direction will be when it sends its update.</p>
+      <p>ARFL uses the delay as evidence instead. If a device started from version 12 and the model is now at version 15, the server already knows where the model went from that same starting point. Honest training should have pushed in broadly the same direction. The simulated attackers can't see that direction when they send. A person in a browser could look it up, so this is evidence and not proof.</p>
       <p>Fresh updates are compared with recent accepted ones. Because honest devices hold different data and do disagree, no single update decides anything: each device builds up a running score, and its updates are refused when that score falls well below what is typical.</p>
 
       <h2>Averaging that resists outliers</h2>
@@ -33,24 +35,27 @@ export default function Learn() {
             {data.rows.map((r) => (
               <tr key={r.attack}>
                 <td>{ATTACKS[r.attack][0]}</td><td className="num">{percent(r.undefended)}</td><td className="num">{percent(r.averaging)}</td>
-                <td className="num"><strong>{percent(r.defended)}</strong></td><td className="num">{percent(r.caught, 0)}</td><td className="num">{percent(r.refused, 0)}</td>
+                <td className="num">{percent(r.defended)}</td><td className="num">{percent(r.caught, 0)}</td><td className="num">{percent(r.refused, 0)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
+      <p>Shakespeare is a harder task for a network this small: {percent(benchmarks.shakespeare.rows[0].defended, 0)} of next letters right, where always guessing a space gets 16%. The defence works there too. With flipped directions, a defended run reaches {percent(benchmarks.shakespeare.rows[1].defended, 0)} and an unprotected one {percent(benchmarks.shakespeare.rows[1].undefended, 0)}.</p>
+
       <h2>What it can't do</h2>
       <ul>
         <li>The stealth attack gets past detection. Its updates sit inside the spread of honest ones. In these tests it did little harm, but don't read that as protection.</li>
         <li>It assumes attackers are a minority. If most devices lie together, their direction becomes the typical one.</li>
         <li>A device is never judged on its first update, so one bad update per new device can get in. The averaging rule has to absorb it.</li>
+        <li>Every run except the unprotected copy also caps each update at twice the typical length, even with detection off. That alone removes much of the harm oversized updates do.</li>
         <li>Very little data looks suspicious late in training, when a few examples say almost nothing the model doesn't already know.</li>
         <li>The devices in a run are simulated on the server, each with its own slice of real data. The exception is yours: when you take part, training really happens in your browser.</li>
       </ul>
 
       <h2>Privacy</h2>
-      <p>Keeping data on the device isn't a guarantee by itself, since weights can leak what they were trained on. A private run limits the size of every update and adds random noise to every average. That gives a provable bound, epsilon, on how much the model could reveal about any one device. Smaller is stronger.</p>
+      <p>Keeping data on the device isn't a guarantee by itself, since weights can leak what they were trained on. A private run limits the size of every update and adds random noise to every average. That gives a provable upper bound, epsilon, on how much one run could reveal about any one device. Smaller is stronger, and below 10 is generally considered useful. Repeating runs on the same data adds up.</p>
       <p>With only 24 devices there is little for the noise to hide behind, so strong privacy costs a lot of accuracy here. Real deployments get away with it by having thousands. The guarantee covers the shared model and not the server, which still sees each update.</p>
       <p>Private runs switch detection off and keep no undefended copy, because both would give away what the noise is hiding.</p>
 

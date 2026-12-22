@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Run } from "../api";
 import { useAction } from "../api";
 import { Field, Problem } from "../ui";
-import { clearPad, DrawPad, readPad } from "./DrawPad";
+import { clearPad, DrawPad, readPad, sampleDigits, showOnPad } from "./DrawPad";
 import { predict } from "./mlp";
 import { fetchModel } from "./TakePart";
 import { centreInk, encodeContext, TASKS, VOCAB } from "./tasks";
@@ -66,16 +66,17 @@ export function Playground({ run, round }: { run: Run; round: number }) {
   if (!models) return load.error ? <Problem error={load.error} retry={() => load.run()} /> : <p className="soft">Fetching the model…</p>;
   return (
     <div className="stack">
-      <p>{digits ? "Draw a digit and see what each model makes of it." : "Give both models a start and see how they carry on. They predict one letter at a time from the last ten."} This is the model from round {models.version}, running in your browser.</p>
+      <p>{digits ? "Draw a digit and see what each model makes of it. Samples come from people whose writing no device has seen." : "Give both models a start and see how they carry on. They predict one letter at a time from the last ten."} This is the model from round {models.version}, running in your browser.</p>
       {digits ? (
         <div className="workbench">
           <div className="stack" style={{ gap: "0.75rem" }}>
             <DrawPad padRef={pad} onStroke={read} label="Drawing area. Draw a digit to test the model." />
+            <button className="button quiet small" onClick={() => { const pool = sampleDigits("test"); showOnPad(pad.current!, pool[Math.floor(Math.random() * pool.length)].pixels); read(); }}>Use a sample digit</button>
             <button className="button quiet small" disabled={!odds} onClick={() => { clearPad(pad.current!); setOdds(null); }}>Clear</button>
           </div>
           <div className="pair">
-            <Guess title="Defended model" color="var(--defended)" odds={odds?.[0] ?? null} />
-            {models.twin && <Guess title="Undefended model" color="var(--undefended)" odds={odds?.[1] ?? null} />}
+            <Guess title="This run" color="var(--defended)" odds={odds?.[0] ?? null} />
+            {models.twin && <Guess title="No protection" color="var(--undefended)" odds={odds?.[1] ?? null} />}
           </div>
         </div>
       ) : (
@@ -84,8 +85,8 @@ export function Playground({ run, round }: { run: Run; round: number }) {
           <div><button className="button" disabled={!prompt.trim()} onClick={() => setVerse([writeOn(models.main, prompt), models.twin && writeOn(models.twin, prompt)])}>Continue the line</button></div>
           {verse && (
             <div className="pair">
-              <div><h3>Defended model</h3><p className="verse" style={{ borderColor: "var(--defended)" }}><b>{prompt}</b>{verse[0]}</p></div>
-              {verse[1] !== null && <div><h3>Undefended model</h3><p className="verse" style={{ borderColor: "var(--undefended)" }}><b>{prompt}</b>{verse[1]}</p></div>}
+              <div><h3>This run</h3><p className="verse" style={{ borderColor: "var(--defended)" }}><b>{prompt}</b>{verse[0]}</p></div>
+              {verse[1] !== null && <div><h3>No protection</h3><p className="verse" style={{ borderColor: "var(--undefended)" }}><b>{prompt}</b>{verse[1]}</p></div>}
             </div>
           )}
         </>

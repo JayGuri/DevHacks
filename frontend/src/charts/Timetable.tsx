@@ -70,7 +70,7 @@ export const Timetable = memo(function Timetable({ nodes, events, live, selected
         </ul>
         <div ref={ref} className="tracks">
           {width > 0 && (
-            <svg width={width} height={height} onPointerMove={seek} onPointerLeave={() => setHover(null)} role="img"
+            <svg width={width} height={height} onPointerMove={seek} onPointerDown={seek} onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)} role="img"
               aria-label={`Timetable of ${updates.length} updates from ${nodes.length} devices over ${rounds.length} rounds. ${updates.filter((u) => !u.accepted).length} were refused.`}>
               {nodes.map((n, i) => <line key={n.id} className={selected === n.id ? "track on" : "track"} x1="0" x2={width} y1={HEAD + i * ROW + ROW / 2} y2={HEAD + i * ROW + ROW / 2} />)}
               {lines.map((r, i) => (
@@ -109,6 +109,8 @@ export const Timetable = memo(function Timetable({ nodes, events, live, selected
         <span className="key"><svg width="30" height="12" className="job ok" aria-hidden><line x1="0" x2="24" y1="6" y2="6" /><circle cx="24" cy="6" r="4.5" /></svg>Accepted</span>
         <span className="key"><svg width="30" height="12" className="job no" aria-hidden><line x1="0" x2="24" y1="6" y2="6" /><path d="M20,2l8,8m0,-8l-8,8" /></svg>Refused</span>
         <span className="key"><svg width="12" height="14" aria-hidden><line className="version" x1="6" x2="6" y1="0" y2="14" /></svg>New model version</span>
+        {nodes.some((n) => n.kind === "byzantine") && <span className="key"><Skull size={15} aria-hidden />Set up as an attacker</span>}
+        {nodes.some((n) => n.kind === "slow") && <span className="key"><Turtle size={15} aria-hidden />Slow device</span>}
         {rounds.length > visible && (
           <span className="scrub">
             {!whole && <input type="range" aria-label="Scroll through rounds" min={visible} max={rounds.length} value={last} onChange={(e) => setScroll(Number(e.target.value) === rounds.length ? null : Number(e.target.value))} />}
