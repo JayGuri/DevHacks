@@ -5,11 +5,11 @@ What was run, on 22 December 2026, on Windows 11 with Python 3.12 and Node 20, p
 | Check | Result |
 |---|---|
 | Engine tests: gradients, data split, attacks, averaging, detector, privacy accounting | 39 passed |
-| API tests: accounts, permissions, runs, streaming, browser updates, migrations | 32 passed |
+| API tests: accounts, permissions, runs, streaming, browser updates, queueing, migrations | 39 passed |
 | Interface unit tests, including training parity with Python | 5 passed |
 | Lint and types: Ruff, ESLint, TypeScript | Clean |
-| The same API tests against Postgres 17 | 32 passed |
-| Browser journeys against the container with Postgres | 7 passed |
+| The same API tests against Postgres 17, in CI | 39 passed |
+| Browser journeys against the container with Postgres | 9 passed |
 | `npm audit` | 0 vulnerabilities |
 | `pip-audit` | Nothing in the app's dependencies; advisories only for the local `pip` tool |
 
@@ -20,7 +20,14 @@ What was run, on 22 December 2026, on Windows 11 with Python 3.12 and Node 20, p
 2. Two people: ask to join, notification, approval, watching the same run, sending an update, removal.
 3. A private project is invisible to strangers, opens with the code, and is gone after deletion.
 4. Wrong password, sign out, sign in, return to the page you came from.
-5. Six pages at 360, 768 and 1440 pixels in both themes, with no sideways scrolling.
+5. The live view recovers from a proxy error, and says so when access is lost.
+6. Taking part and reading a verdict with the keyboard alone.
+7. Six pages at 360, 768 and 1440 pixels in both themes, with no sideways scrolling.
+
+## Independent review
+
+A second agent, which had not written any of it, used every screen and probed the engine. It reported 28 findings: 1
+blocker, 11 major, 11 minor and 5 polish. IMPLEMENTATION_LOG.md lists what was done about them.
 
 ## Free-tier rehearsal
 
@@ -32,4 +39,3 @@ in 55 seconds. Memory in normal use was about 105 MB. A real host's CPU may be s
 - Safari and Firefox. Only Chromium was driven.
 - A screen reader. Names, roles and keyboard use were checked, but not by ear.
 - Many simultaneous viewers. The design expects tens, not thousands.
-- The CI workflow itself, which needs a push to GitHub.

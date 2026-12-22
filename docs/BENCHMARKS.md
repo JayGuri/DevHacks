@@ -1,6 +1,6 @@
 # Benchmarks
 
-Reproduce with `python benchmarks/run.py 3` from `backend/`. It took 17 minutes on a laptop, three
+Reproduce with `python benchmarks/run.py 3` and `python benchmarks/run.py 2 shakespeare` from `backend/`. They took 17 and about 10 minutes on a laptop, three
 processes at a time. Everything is computed by the same engine the product runs.
 
 **Setup:** FEMNIST digits, 16 devices (4 attacking, 4 slow), 40 rounds of 8 accepted updates, label skew 0.5,
@@ -62,6 +62,38 @@ which is why it falls further than plain `fedavg` does.
 - **"A little is enough" is never caught.** It also did no measurable harm in this setup. Against a different
   model or a larger share of attackers it could.
 - **The cost:** 3% to 6% of honest updates are refused.
+
+## Shakespeare
+
+Next-letter prediction, 1,200 characters per device, 1 local pass, trimmed mean, two seeds. Always guessing a
+space scores 16%.
+
+| Attack | Undefended | Averaging only | With SABD | Attacks caught | Honest refused |
+|---|---:|---:|---:|---:|---:|
+| None | 25.1% | 33.7% | 33.6% | n/a | 0.0% |
+| Flipped direction | 9.5% | 28.1% | 32.6% | 95.1% | 1.3% |
+| Oversized | 6.1% | 33.7% | 32.1% | 98.6% | 2.4% |
+| Added noise | 29.2% | 33.3% | 32.7% | 98.6% | 5.2% |
+| Pure noise | 33.0% | 32.2% | 32.5% | 94.5% | 0.0% |
+| Silence | 32.6% | 31.7% | 32.7% | 100.0% | 2.4% |
+| Wrong labels | 27.0% | 31.8% | 32.7% | 94.5% | 0.9% |
+| A little is enough | 31.5% | 32.4% | 32.6% | 0.0% | 0.0% |
+
+The amount of data matters. With 300 characters per device, accuracy stayed near 23% and about a third of honest
+updates were refused, because updates from so little text barely agree with one another.
+
+## What privacy costs
+
+Digits, 24 honest devices, plain average over 12 updates, clip 0.5, 40 rounds, one seed each:
+
+| Noise | Epsilon | Accuracy |
+|---:|---:|---:|
+| none | none | about 90% |
+| 0.3 | 251 | 84% |
+| 0.5 | 109 | 79% |
+| 1.0 | 39 | 44% |
+
+Below 10 is generally considered a useful guarantee. Two dozen devices cannot get there and still learn much.
 
 ## The change to SABD
 

@@ -21,3 +21,18 @@ Newest last. Each entry says what changed and why. Commits hold the detail.
 7. **Browser training.** The network was ported to TypeScript and pinned to the Python version by a shared
    fixture. People draw digits or paste text, train in a worker, and may misbehave on purpose.
 8. **Delivery.** One container, Compose with Postgres, a Render blueprint, and CI on SQLite and Postgres.
+9. **Independent review, first pass.** All 28 findings were addressed. The main ones:
+   - Paused runs held training slots, so two people could stop everyone. Pausing now frees the slot.
+   - Labels said "Defended" whatever the settings. They now say "This run" and "No protection", and the size cap that
+     applies even with detection off is disclosed.
+   - The privacy preset implied protection it did not give. It is now called "What privacy costs", the dialog estimates
+     the final epsilon, and budgets too small for one round are refused.
+   - Shakespeare reached 23%, not the 40% claimed. With four times the data per device it reaches a third, and false
+     refusals fell from a third to between 0% and 5%. The claim was corrected too.
+   - The live view died after any error page. It now reconnects, and says so if access was lost.
+   - Changing the averaging rule at the wrong millisecond could under-scale privacy noise. The rule is read once.
+   - Full projects silently deleted their oldest run, and old guest accounts could leave a shared project without a lead.
+   - Digits can be added without drawing, and verdicts can be read by touch and keyboard.
+   - One finding was answered with wording rather than code: a person in a browser can compute the honest direction, so
+     the explanation now calls lateness evidence and not proof.
+10. **README.** Rewritten with a banner, a recording, screenshots and results. CONTRIBUTING.md added.
