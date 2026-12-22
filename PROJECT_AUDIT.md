@@ -20,10 +20,10 @@ two honest clients and "Mallory".
 
 ## Critical findings
 
-1. **The results were invented.** `coordinator._simulate_aggregation_accuracy` returned a preset curve
+1. **The dashboard's results were simulated, not trained.** `coordinator._simulate_aggregation_accuracy` returned a preset curve
    per method: FedAvg capped at 30%, trimmed mean climbing to 93%. Loss, detection rates and cosine
    distances were `random.gauss` around numbers chosen by reading the attacker flag. The browser had a
-   second set of invented curves in `mockData.js`. No model was ever trained for the UI.
+   second set of placeholder curves in `mockData.js`. No model was ever trained for the UI.
 2. **The real engine could not run (ran).** `.gitignore` listed `data/`, so the `data` package that
    `main.py` and `fl_client.py` import was never committed on any branch. Half the test files failed at
    import. The only stored result, a smoke test, reached 9.3% on ten classes, which is chance.

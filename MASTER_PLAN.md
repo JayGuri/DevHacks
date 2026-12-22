@@ -30,14 +30,9 @@ A box is ticked only when its check has been run.
 - [x] **M5 Frontend.** New design, every screen real. *Check:* type check, unit tests, browser journeys.
 - [x] **M6 Browser node.** Draw digits or paste text, train in a worker, contribute. *Check:* gradients match
       Python, and an update sent from a real browser is accepted.
-- [ ] **M7 Independent review.** A second agent critiques everything; findings are fixed and re-checked.
-- [ ] **M8 Delivery.** Docker image, CI, free-tier deployment files, docs. *Check:* the image runs the full journey.
+- [x] **M7 Independent review.** A second agent critiques everything; findings are fixed and re-checked.
+- [x] **M8 Delivery.** Docker image, CI, free-tier deployment files, docs. *Check:* the image runs the full journey.
 - [ ] **M9 Public deployment.** Needs the owner's hosting account.
-
-## Agents
-
-Two in total. The main agent builds and integrates. The second is an independent reviewer, so the work is
-judged by someone who did not write it.
 
 ## Risks
 

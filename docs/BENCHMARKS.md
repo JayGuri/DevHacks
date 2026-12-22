@@ -1,7 +1,17 @@
 # Benchmarks
 
-Reproduce with `python benchmarks/run.py 3` and `python benchmarks/run.py 2 shakespeare` from `backend/`. They took 17 and about 10 minutes on a laptop, three
-processes at a time. Everything is computed by the same engine the product runs.
+Everything here is computed by the same engine the product runs. From `backend/`:
+
+| Command | Tables | Time on a laptop |
+|---|---|---|
+| `python benchmarks/run.py 3` | Digits | 17 minutes |
+| `python benchmarks/run.py 2 shakespeare` | Shakespeare | 10 minutes |
+| `python benchmarks/privacy.py` | What privacy costs | 20 seconds |
+
+The last two sections came from one-off experiments with no script in this repository, and say so.
+
+**SABD** is Staleness-Aware Byzantine Detection, the part that decides which updates to refuse. The
+**undefended** model is a copy trained on the same updates with no protection at all.
 
 **Setup:** FEMNIST digits, 16 devices (4 attacking, 4 slow), 40 rounds of 8 accepted updates, label skew 0.5,
 2 local passes. Accuracy is the mean of the last three rounds on 2,961 digits from 25 writers no device
@@ -11,45 +21,45 @@ holds. Guessing scores 10%. Three seeds is enough to see large effects, not diff
 
 Test accuracy, SABD off (mean of 3 seeds)
 
-| Attack | fedavg | trimmed_mean | coordinate_median | multi_krum | reputation |
+| Attack | Plain average | Trimmed mean | Median | Multi-Krum | Reputation |
 |---|---:|---:|---:|---:|---:|
-| none | 90.6% | 90.3% | 90.2% | 90.2% | 90.5% |
-| sign_flipping | 26.8% | 72.4% | 78.9% | 85.2% | 63.0% |
-| gradient_scaling | 75.9% | 82.6% | 89.8% | 81.6% | 66.1% |
-| gaussian_noise | 90.1% | 89.9% | 89.8% | 89.7% | 90.2% |
-| random_noise | 89.2% | 88.7% | 88.4% | 89.2% | 89.9% |
-| zero_gradient | 89.0% | 88.2% | 87.5% | 87.9% | 89.4% |
-| label_flipping | 83.2% | 86.0% | 86.9% | 88.4% | 89.2% |
-| a_little_is_enough | 89.6% | 88.8% | 88.7% | 89.1% | 89.4% |
+| None | 90.6% | 90.3% | 90.2% | 90.2% | 90.5% |
+| Flipped direction | 26.8% | 72.4% | 78.9% | 85.2% | 63.0% |
+| Oversized | 75.9% | 82.6% | 89.8% | 81.6% | 66.1% |
+| Added noise | 90.1% | 89.9% | 89.8% | 89.7% | 90.2% |
+| Pure noise | 89.2% | 88.7% | 88.4% | 89.2% | 89.9% |
+| Silence | 89.0% | 88.2% | 87.5% | 87.9% | 89.4% |
+| Wrong labels | 83.2% | 86.0% | 86.9% | 88.4% | 89.2% |
+| A little is enough | 89.6% | 88.8% | 88.7% | 89.1% | 89.4% |
 
 Test accuracy, SABD on (mean of 3 seeds)
 
-| Attack | fedavg | trimmed_mean | coordinate_median | multi_krum | reputation |
+| Attack | Plain average | Trimmed mean | Median | Multi-Krum | Reputation |
 |---|---:|---:|---:|---:|---:|
-| none | 90.4% | 90.2% | 90.1% | 90.1% | 90.5% |
-| sign_flipping | 89.1% | 89.4% | 89.4% | 89.3% | 88.2% |
-| gradient_scaling | 89.6% | 89.6% | 89.4% | 89.3% | 89.7% |
-| gaussian_noise | 89.5% | 89.9% | 88.9% | 89.4% | 90.0% |
-| random_noise | 89.8% | 89.9% | 89.3% | 88.6% | 87.9% |
-| zero_gradient | 89.6% | 89.8% | 89.3% | 89.4% | 89.6% |
-| label_flipping | 89.3% | 89.6% | 89.1% | 89.0% | 89.1% |
-| a_little_is_enough | 89.7% | 89.2% | 88.3% | 88.9% | 89.3% |
+| None | 90.4% | 90.2% | 90.1% | 90.1% | 90.5% |
+| Flipped direction | 89.1% | 89.4% | 89.4% | 89.3% | 88.2% |
+| Oversized | 89.6% | 89.6% | 89.4% | 89.3% | 89.7% |
+| Added noise | 89.5% | 89.9% | 88.9% | 89.4% | 90.0% |
+| Pure noise | 89.8% | 89.9% | 89.3% | 88.6% | 87.9% |
+| Silence | 89.6% | 89.8% | 89.3% | 89.4% | 89.6% |
+| Wrong labels | 89.3% | 89.6% | 89.1% | 89.0% | 89.1% |
+| A little is enough | 89.7% | 89.2% | 88.3% | 88.9% | 89.3% |
 
 Detection (SABD on, trimmed mean) and the undefended twin
 
 | Attack | Attack updates caught | Honest updates refused | Undefended accuracy |
 |---|---:|---:|---:|
-| none | n/a | 3.0% | 89.2% |
-| sign_flipping | 97.0% | 4.8% | 10.3% |
-| gradient_scaling | 99.1% | 4.9% | 9.7% |
-| gaussian_noise | 98.2% | 4.7% | 87.5% |
-| random_noise | 96.3% | 4.6% | 90.1% |
-| zero_gradient | 100.0% | 5.0% | 90.0% |
-| label_flipping | 91.9% | 3.9% | 73.2% |
-| a_little_is_enough | 0.0% | 6.0% | 90.0% |
+| None | n/a | 3.0% | 89.2% |
+| Flipped direction | 97.0% | 4.8% | 10.3% |
+| Oversized | 99.1% | 4.9% | 9.7% |
+| Added noise | 98.2% | 4.7% | 87.5% |
+| Pure noise | 96.3% | 4.6% | 90.1% |
+| Silence | 100.0% | 5.0% | 90.0% |
+| Wrong labels | 91.9% | 3.9% | 73.2% |
+| A little is enough | 0.0% | 6.0% | 90.0% |
 
 "SABD off" columns still cap each update at twice the median length. The undefended model has no cap at all,
-which is why it falls further than plain `fedavg` does.
+which is why it falls further than the plain average does.
 
 ## What this shows
 
@@ -84,14 +94,15 @@ updates were refused, because updates from so little text barely agree with one 
 
 ## What privacy costs
 
-Digits, 24 honest devices, plain average over 12 updates, clip 0.5, 40 rounds, one seed each:
+Digits, 24 honest devices, plain average over 12 updates, clip 0.5, 40 rounds, mean of five seeds. The privacy noise is
+never the same twice, so repeats differ by a few points:
 
 | Noise | Epsilon | Accuracy |
 |---:|---:|---:|
-| none | none | about 90% |
-| 0.3 | 251 | 84% |
-| 0.5 | 109 | 79% |
-| 1.0 | 39 | 44% |
+| None | none | 91% |
+| 0.3 | 275 | 86% |
+| 0.5 | 119 | 75% |
+| 1.0 | 42 | 45% |
 
 Below 10 is generally considered a useful guarantee. Two dozen devices cannot get there and still learn much.
 
@@ -115,7 +126,8 @@ defaults were chosen. Treat it as the reason for the design, not as a product fi
 
 ## People taking part from a browser
 
-One person holding a few digits from a single writer, sending an update every round; three seeds.
+One person holding a few digits from a single writer, sending an update every round; three seeds. A one-off
+experiment with no script here, so read it as a guide to behaviour.
 
 | Examples | Joined at | Honest, updates 2 to 6 accepted | Flipped | Wrong labels |
 |---|---|---:|---:|---:|

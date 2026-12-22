@@ -5,11 +5,13 @@ What was run, on 22 December 2026, on Windows 11 with Python 3.12 and Node 20, p
 | Check | Result |
 |---|---|
 | Engine tests: gradients, data split, attacks, averaging, detector, privacy accounting | 39 passed |
-| API tests: accounts, permissions, runs, streaming, browser updates, queueing, migrations | 39 passed |
+| Settings tests: the development session secret | 2 passed |
+| API tests: accounts, permissions, runs, streaming, browser updates, queueing, migrations | 40 passed |
 | Interface unit tests, including training parity with Python | 5 passed |
 | Lint and types: Ruff, ESLint, TypeScript | Clean |
-| The same API tests against Postgres 17, in CI | 39 passed |
-| Browser journeys against the container with Postgres | 9 passed |
+| The same API tests against Postgres 17, in CI | 40 passed |
+| Browser journeys against the container with Postgres | 11 passed |
+| 30 quick pause-and-resume pairs over HTTP against the container | None lost |
 | `npm audit` | 0 vulnerabilities |
 | `pip-audit` | Nothing in the app's dependencies; advisories only for the local `pip` tool |
 
@@ -23,11 +25,16 @@ What was run, on 22 December 2026, on Windows 11 with Python 3.12 and Node 20, p
 5. The live view recovers from a proxy error, and says so when access is lost.
 6. Taking part and reading a verdict with the keyboard alone.
 7. Six pages at 360, 768 and 1440 pixels in both themes, with no sideways scrolling.
+8. On a phone, the note on any update stays inside the page.
+9. The front page still works when its recording cannot load.
 
 ## Independent review
 
 A second agent, which had not written any of it, used every screen and probed the engine. It reported 28 findings: 1
 blocker, 11 major, 11 minor and 5 polish. IMPLEMENTATION_LOG.md lists what was done about them.
+
+It then checked every fix and looked again. The second pass found one blocker (a run lost when paused and resumed
+within a moment) and 11 smaller points. All were fixed, and the blocker has a test that fails on the old code.
 
 ## Free-tier rehearsal
 

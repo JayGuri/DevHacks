@@ -36,3 +36,7 @@ Newest last. Each entry says what changed and why. Commits hold the detail.
    - One finding was answered with wording rather than code: a person in a browser can compute the honest direction, so
      the explanation now calls lateness evidence and not proof.
 10. **README.** Rewritten with a banner, a recording, screenshots and results. CONTRIBUTING.md added.
+11. **Second review pass.** A quick pause and resume no longer loses a run. Chart notes stay on a phone screen, budget
+    errors sit beside their field in plain words, the privacy estimate never exceeds one contribution per round, a
+    closed page stops reconnecting, and visitors who leave mid-request no longer log errors. The session secret used
+    in development is readable by its owner only. The privacy table now has a script and five seeds.
