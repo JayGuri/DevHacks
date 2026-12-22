@@ -6,12 +6,13 @@ What was run, on 22 December 2026, on Windows 11 with Python 3.12 and Node 20, p
 |---|---|
 | Engine tests: gradients, data split, attacks, averaging, detector, privacy accounting | 39 passed |
 | Settings tests: the development session secret | 2 passed |
-| API tests: accounts, permissions, runs, streaming, browser updates, queueing, migrations | 40 passed |
+| API tests: accounts, permissions, runs, streaming, browser updates, queueing, migrations, proxy headers | 43 passed |
 | Interface unit tests, including training parity with Python | 5 passed |
 | Lint and types: Ruff, ESLint, TypeScript | Clean |
-| The same API tests against Postgres 17, in CI | 40 passed |
-| Browser journeys against the container with Postgres | 11 passed |
+| The same API tests against Postgres 17, in CI | 43 passed |
+| Browser journeys against the container with Postgres | 13 passed |
 | 30 quick pause-and-resume pairs over HTTP against the container | None lost |
+| Lighthouse on the front page and How it works, mobile | 100 for accessibility, best practices and SEO |
 | `npm audit` | 0 vulnerabilities |
 | `pip-audit` | Nothing in the app's dependencies; advisories only for the local `pip` tool |
 
@@ -27,6 +28,8 @@ What was run, on 22 December 2026, on Windows 11 with Python 3.12 and Node 20, p
 7. Six pages at 360, 768 and 1440 pixels in both themes, with no sideways scrolling.
 8. On a phone, the note on any update stays inside the page.
 9. The front page still works when its recording cannot load.
+10. Public pages show at once while the server sleeps, and a run started meanwhile begins when it wakes.
+11. Search engines get full HTML for public pages and a noindex shell for the rest.
 
 ## Independent review
 

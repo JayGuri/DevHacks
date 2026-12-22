@@ -29,3 +29,5 @@ test-results/
 .DS_Store
 Thumbs.db
 *.stackdump
+.playwright-mcp/
+*.tsbuildinfo
