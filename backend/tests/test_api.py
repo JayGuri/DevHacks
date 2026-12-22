@@ -276,6 +276,15 @@ def test_paused_runs_do_not_hold_up_other_people(person):
     until(lambda: client.get(f"/api/runs/{run_id}").json()["status"] == "running")
 
 
+def test_a_quick_pause_and_resume_does_not_lose_the_run(lead, project):
+    run_id = start(lead, project).json()["id"]
+    until(lambda: manager.running(run_id) and manager.live[run_id].status == "running")
+    with manager.live[run_id].changed:  # the training thread cannot look in between
+        assert manager.control(run_id, "pause") and manager.control(run_id, "resume")
+    run = finish(lead, run_id)
+    assert run["status"] == "finished" and manager.training == 0
+
+
 def test_a_run_stopped_in_the_queue_leaves_no_trace(person, monkeypatch):
     monkeypatch.setattr("arfl.settings.settings.max_active_runs", 0)
     client = person("waiting")

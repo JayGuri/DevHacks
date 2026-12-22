@@ -144,19 +144,20 @@ class Manager:
                     self._save(live)
                 with live.changed:
                     live.changed.wait_for(lambda: live.status != "running", timeout=self.pace)
-                if live.status == "paused":
+                if live.status in ("paused", "queued"):  # queued: resumed before this thread woke
                     self._save(live)
                     holding = self._paused(live)
-                if live.status != "running":
+                if live.status not in ACTIVE:
                     break
-            if live.status == "running":
-                if sim.version < live.config.rounds:
-                    live.note = (
-                        "Stopped early: the privacy budget is spent."
-                        if sim.exhausted
-                        else "Stopped early: too many updates were refused for the model to advance."
-                    )
-                live.status = "finished"
+            with live.changed:
+                if live.status in ACTIVE:
+                    if sim.version < live.config.rounds:
+                        live.note = (
+                            "Stopped early: the privacy budget is spent."
+                            if sim.exhausted
+                            else "Stopped early: too many updates were refused for the model to advance."
+                        )
+                    live.status = "finished"
         except Exception:
             log.exception("run %s failed", live.id)
             live.status, live.note = "failed", "Training hit an unexpected error."
