@@ -1,0 +1,17 @@
+# The production image with Postgres:  docker compose up --build   then open http://localhost:8080
+services:
+  app:
+    build: .
+    ports: ["8080:8000"]
+    environment:
+      ENVIRONMENT: development # plain http on localhost cannot use secure cookies
+      DATABASE_URL: postgresql://arfl:arfl@db:5432/arfl
+    depends_on:
+      db: { condition: service_healthy }
+  db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: arfl, POSTGRES_PASSWORD: arfl, POSTGRES_DB: arfl }
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U arfl"], interval: 2s, retries: 20 }
+    volumes: [data:/var/lib/postgresql/data]
+volumes:
+  data:

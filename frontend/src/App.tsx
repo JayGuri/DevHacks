@@ -1,0 +1,165 @@
+import { Bell, Moon, Sun, UserRound } from "lucide-react";
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from "react-router";
+import { api, useApi, type Notice, type User } from "./api";
+import { ago, plural } from "./format";
+import { Account } from "./pages/Account";
+import { Landing } from "./pages/Landing";
+import { Loading, Session, useSession, useTitle } from "./ui";
+
+const Projects = lazy(() => import("./pages/Projects"));
+const ProjectPage = lazy(() => import("./pages/ProjectPage"));
+const RunPage = lazy(() => import("./pages/RunPage"));
+const Learn = lazy(() => import("./pages/Learn"));
+
+const THEME_KEY = "arfl-theme";
+if (!document.documentElement.dataset.theme) {
+  document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function ThemeButton() {
+  const [theme, setTheme] = useState(document.documentElement.dataset.theme);
+  const next = theme === "dark" ? "light" : "dark";
+  const change = () => {
+    document.documentElement.dataset.theme = next;
+    setTheme(next);
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch { /* storage can be blocked; the choice lasts until reload */ }
+  };
+  return <button className="icon" onClick={change} aria-label={`Use ${next} theme`}>{theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}</button>;
+}
+
+function Menu({ label, icon, count = 0, onOpen, children }: { label: string; icon: ReactNode; count?: number; onOpen?: () => void; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const place = useLocation();
+  useEffect(() => setOpen(false), [place]);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+  return (
+    <div className="menu" ref={ref}>
+      <button className="icon" aria-expanded={open} aria-label={label} onClick={() => { if (!open) onOpen?.(); setOpen(!open); }}>
+        {icon}{count > 0 && <span className="badge">{count}</span>}
+      </button>
+      {open && <div className="panel">{children}</div>}
+    </div>
+  );
+}
+
+function Notices() {
+  const { data, reload } = useApi<Notice[]>("/notifications");
+  const place = useLocation();
+  useEffect(() => {
+    void reload();
+    const timer = setInterval(() => document.visibilityState === "visible" && void reload(), 30_000);
+    return () => clearInterval(timer);
+  }, [place.pathname, reload]);
+  const unread = data?.filter((n) => !n.read).length ?? 0;
+  const seen = () => unread && api("POST", "/notifications/read").then(reload, () => {});
+  return (
+    <Menu label={`Notifications, ${unread} unread`} icon={<Bell size={20} />} count={unread} onOpen={seen}>
+      {data?.length ? data.map((n) => {
+        const body = <>{n.message}<time>{ago(n.created_at)}</time></>;
+        return n.project_id ? <Link key={n.id} to={`/projects/${n.project_id}`}>{body}</Link> : <div key={n.id}>{body}</div>;
+      }) : <p>Nothing yet. Join requests and approvals show up here.</p>}
+    </Menu>
+  );
+}
+
+function Header() {
+  const { user, setUser } = useSession();
+  const go = useNavigate();
+  const leave = async () => {
+    await api("POST", "/auth/logout");
+    setUser(null);
+    void go("/");
+  };
+  return (
+    <header className="top">
+      <div>
+        <Link to="/" className="brand"><img src="/icon.svg" alt="" width="30" height="30" style={{ borderRadius: 7, outline: "1px solid #ffffff55" }} />ARFL</Link>
+        <nav aria-label="Main">
+          <NavLink to="/projects">Projects</NavLink>
+          <NavLink to="/learn">How it works</NavLink>
+        </nav>
+        <div className="right">
+          <ThemeButton />
+          {user ? (
+            <>
+              <Notices />
+              <Menu label={`Account: ${user.name}`} icon={<UserRound size={20} />}>
+                <div><strong>{user.name}</strong><br /><span className="soft">{user.guest ? "Guest. Projects are deleted after 7 days." : user.email}</span></div>
+                {user.guest && <Link to="/signup">Create an account to keep your work</Link>}
+                <button onClick={leave}>{user.guest ? "Leave guest session" : "Sign out"}</button>
+              </Menu>
+            </>
+          ) : <Link className="button" to="/signin">Sign in</Link>}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function NotFound() {
+  useTitle("Page not found");
+  return <div className="empty"><h1>There is no page here</h1><p>The link may be old or mistyped.</p><Link className="button" to="/projects">Go to projects</Link></div>;
+}
+
+class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError = () => ({ failed: true });
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <div className="empty"><h1>This page stopped working</h1><p>Your work is saved on the server. Reload to carry on.</p><button className="button" onClick={() => location.reload()}>Reload</button></div>;
+  }
+}
+
+function Pages() {
+  const { pathname } = useLocation();
+  useEffect(() => void scrollTo(0, 0), [pathname]);
+  return (
+    <main id="main">
+      <Boundary key={pathname}>
+        <Suspense fallback={<Loading what="page" />}>
+          <Routes>
+            <Route path="/" element={<Landing />} />
+            <Route path="/signin" element={<Account key="in" mode="signin" />} />
+            <Route path="/signup" element={<Account key="up" mode="signup" />} />
+            <Route path="/projects" element={<Projects />} />
+            <Route path="/projects/:id" element={<ProjectPage />} />
+            <Route path="/runs/:id" element={<RunPage />} />
+            <Route path="/learn" element={<Learn />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
+      </Boundary>
+    </main>
+  );
+}
+
+export function App() {
+  const [user, setUser] = useState<User | null | undefined>(undefined);
+  useEffect(() => void api<User | null>("GET", "/auth/me").then(setUser, () => setUser(null)), []);
+  if (user === undefined) return <main><Loading what="ARFL" /></main>;
+  return (
+    <Session.Provider value={{ user, setUser }}>
+      <BrowserRouter>
+        <a className="skip" href="#main">Skip to content</a>
+        <Header />
+        <Pages />
+        <footer className="site"><div><span>Asynchronous robust federated learning</span><span>{plural(120, "real handwriting contributor")} and 40 Shakespeare characters supply the data</span></div></footer>
+      </BrowserRouter>
+    </Session.Provider>
+  );
+}

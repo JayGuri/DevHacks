@@ -1,0 +1,16 @@
+# Render blueprint. Free web service; the database is a free Neon Postgres project.
+services:
+  - type: web
+    name: arfl
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL # the Neon connection string, pasted in the dashboard
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: MAX_ACTIVE_RUNS # a tenth of a CPU trains one run at a time
+        value: "1"
+      - key: CLIENT_IP_HEADER # set by Render's edge
+        value: cf-connecting-ip
