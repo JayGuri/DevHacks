@@ -57,10 +57,19 @@ and keep no undefended copy, since both depend on the raw updates. The server is
 | Path | Job |
 |---|---|
 | `api.ts` | Types, requests, and `useRun`, which loads a run and then follows its event stream |
+| `arena/stage.ts` | The 3D scene (three.js), drawn from code with no model files. It knows nothing about React or the API |
+| `arena/Arena.tsx` | Connects the scene to a run or to the recording: labels, selection, pausing, confetti |
+| `Bot.tsx` | The same robot as a flat SVG, for cards and for machines without 3D |
 | `charts/` | The accuracy chart and the timetable, drawn as SVG |
 | `node/mlp.ts` | The same network as `engine/model.py`. A shared fixture, `backend/tests/fixtures/parity.json`, holds both to the same numbers |
 | `node/{TakePart,Playground}.tsx` | Training in the browser, and trying the model |
 | `pages/` | One file per screen |
+
+Everything that moves in the scene comes from an event. A parcel is one update, its colour is the verdict, the ring on the
+floor is a new model version, and the digit's clarity is the measured accuracy. three.js is loaded after the page, in
+its own file. The scene lowers its resolution if frames are slow, stops when off screen, and holds still for people who
+ask for reduced motion. Where there is no real graphics hardware, flat robots take its place. Nothing depends on the
+scene: each device can also be selected in the timetable, which works by keyboard and screen reader.
 
 ## A browser taking part
 

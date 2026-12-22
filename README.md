@@ -10,22 +10,23 @@
 ![NumPy](https://img.shields.io/badge/NumPy-013243?logo=numpy&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![three.js](https://img.shields.io/badge/three.js-000000?logo=threedotjs&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
 **A working lab for asynchronous, robust federated learning.**<br>
 Train one real model across many devices without collecting their data, attack it, and watch the defence work.
 
-[Quick start](#quick-start) &nbsp;|&nbsp; [Features](#features) &nbsp;|&nbsp; [Results](#results) &nbsp;|&nbsp; [How it works](#how-it-works) &nbsp;|&nbsp; [Architecture](ARCHITECTURE.md) &nbsp;|&nbsp; [Contributing](CONTRIBUTING.md)
+**[Try it live](https://arfl.vercel.app)** &nbsp;|&nbsp; [Quick start](#quick-start) &nbsp;|&nbsp; [Features](#features) &nbsp;|&nbsp; [Results](#results) &nbsp;|&nbsp; [How it works](#how-it-works) &nbsp;|&nbsp; [Architecture](ARCHITECTURE.md) &nbsp;|&nbsp; [Contributing](CONTRIBUTING.md)
 
 </div>
 
 <br>
 
 <div align="center">
-<img src="docs/images/demo.gif" alt="A recorded run: sixteen devices train a digit recogniser while four attack it. The defended model climbs to about 90% accuracy and the unprotected one stays near 10%." width="820">
+<img src="docs/images/demo.gif" alt="Sixteen small robots stand in a circle and throw updates at two models. A shield shatters what the four horned ones send. The shielded model learns a clear digit; the other is a scattered cloud at about 10%." width="820">
 <br>
-<sub>A recorded run on real handwriting. Four of sixteen devices send poisoned updates. The dashed line is the same training with no protection.</sub>
+<sub>A recorded run on real handwriting. Four of sixteen devices send poisoned updates. The right-hand model gets the same updates with no protection.</sub>
 </div>
 
 ## Why
@@ -56,12 +57,13 @@ tells the two apart, and shows you every decision as it is made.
 
 ## See it
 
-**Watch a run.** Each bar is a training job and each vertical line a new version of the model, so a bar that crosses
-three lines arrived three rounds late.
+**Watch a run.** Every robot is a device, and every parcel is an update it really sent. Attackers have horns, slow devices
+have shells, and people have hats. The digit in the middle gets clearer as the model gets more accurate. Below it are
+the exact figures: accuracy, a timetable of every update, and the controls.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/run-dark.png">
-  <img src="docs/images/run-light.png" alt="The run page: accuracy with and without protection, a timetable of every device's updates, and controls for the defence.">
+  <img src="docs/images/run-light.png" alt="The run page: robots in a circle throw updates at the shielded model, at 89%, beside the unprotected one, at 10%.">
 </picture>
 
 <table>

@@ -43,3 +43,8 @@ Newest last. Each entry says what changed and why. Commits hold the detail.
 12. **Search and hosting.** The front page and How it works are built as real HTML and no longer wait for the server.
     Added canonical links, preview cards, structured data, a sitemap and icons; app pages are marked noindex. Vercel
     serves the site and passes the API to Render, with a shared secret so rate limits see real addresses.
+13. **3D redesign.** The owner found the live site too plain, and was right. The front page now tells the story in a 3D
+    scene played from a recorded run: robots drop into a circle, throw their updates, and a shield breaks the hostile
+    ones. Five scroll chapters end with a robot for the visitor. The run page shows the same scene live. New colours
+    and headline font throughout. This reverses the choice in step 6 to have no 3D: the old scene was decoration, while
+    this one shows real events, and the timetable stays for the detail.

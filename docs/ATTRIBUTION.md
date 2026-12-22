@@ -14,6 +14,13 @@ This project builds upon the following research contributions and open-source co
 
 ---
 
+## three.js and fonts
+
+**three.js** (MIT) draws the 3D scene. https://threejs.org  
+**Bricolage Grotesque** and **Barlow** (SIL Open Font License 1.1) are served from the site through Fontsource.
+
+---
+
 ## FedProx Algorithm
 
 **Citation:** Li, T., Sahu, A.K., Zaheer, M., Sanjabi, M., Talwalkar, A., and Smith, V.  

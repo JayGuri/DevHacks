@@ -1,6 +1,6 @@
 # Testing report
 
-What was run, on 22 December 2026, on Windows 11 with Python 3.12 and Node 20, plus the Linux container.
+What was run, on 22 and 23 December 2026, on Windows 11 with Python 3.12 and Node 20, plus the Linux container.
 
 | Check | Result |
 |---|---|
@@ -13,6 +13,8 @@ What was run, on 22 December 2026, on Windows 11 with Python 3.12 and Node 20, p
 | Browser journeys against the container with Postgres | 13 passed |
 | 30 quick pause-and-resume pairs over HTTP against the container | None lost |
 | Lighthouse on the front page and How it works, mobile | 100 for accessibility, best practices and SEO |
+| 3D scene on integrated graphics (Intel UHD), 1280 x 760 | 144 frames a second, slowest frame 14 ms, no console errors |
+| 3D scene with reduced motion, and without graphics hardware | Holds still; falls back to flat robots |
 | `npm audit` | 0 vulnerabilities |
 | `pip-audit` | Nothing in the app's dependencies; advisories only for the local `pip` tool |
 
@@ -47,5 +49,6 @@ in 55 seconds. Memory in normal use was about 105 MB. A real host's CPU may be s
 ## Not tested
 
 - Safari and Firefox. Only Chromium was driven.
+- The 3D scene on a physical phone. Phone sizes were checked with a laptop's graphics.
 - A screen reader. Names, roles and keyboard use were checked, but not by ear.
 - Many simultaneous viewers. The design expects tens, not thousands.
