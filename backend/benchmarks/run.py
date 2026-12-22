@@ -20,6 +20,23 @@ from arfl.engine.aggregate import AGGREGATORS
 from arfl.engine.attacks import ATTACKS
 from arfl.engine.simulation import Config, Simulation
 
+NAMES = {
+    "sign_flipping": "Flipped direction",
+    "gradient_scaling": "Oversized",
+    "gaussian_noise": "Added noise",
+    "random_noise": "Pure noise",
+    "zero_gradient": "Silence",
+    "label_flipping": "Wrong labels",
+    "a_little_is_enough": "A little is enough",
+    "none": "None",
+}
+RULES = {
+    "fedavg": "Plain average",
+    "trimmed_mean": "Trimmed mean",
+    "coordinate_median": "Median",
+    "multi_krum": "Multi-Krum",
+    "reputation": "Reputation",
+}
 TASK = sys.argv[2] if len(sys.argv) > 2 else "digits"
 
 
@@ -48,15 +65,17 @@ def main() -> None:
 
     for detection in (False, True):
         print(f"\nTest accuracy, SABD {'on' if detection else 'off'} (mean of {len(seeds)} seeds)\n")
-        print("| Attack | " + " | ".join(aggregators) + " |\n|---|" + "---:|" * len(aggregators))
+        print("| Attack | " + " | ".join(RULES[a] for a in aggregators) + " |\n|---|" + "---:|" * len(aggregators))
         for attack in ATTACKS:
-            print(f"| {attack} | " + " | ".join(f"{cell(attack, a, detection, 0):.1%}" for a in aggregators) + " |")
+            print(
+                f"| {NAMES[attack]} | " + " | ".join(f"{cell(attack, a, detection, 0):.1%}" for a in aggregators) + " |"
+            )
     print("\nDetection (SABD on, trimmed mean) and the undefended twin\n")
     print("| Attack | Attack updates caught | Honest updates refused | Undefended accuracy |\n|---|---:|---:|---:|")
     for attack in ATTACKS:
         tm = [cell(attack, "trimmed_mean", True, i) for i in range(4)]
         caught = "n/a" if attack == "none" else f"{tm[2]:.1%}"
-        print(f"| {attack} | {caught} | {tm[3]:.1%} | {tm[1]:.1%} |")
+        print(f"| {NAMES[attack]} | {caught} | {tm[3]:.1%} | {tm[1]:.1%} |")
 
     rows = [
         {

@@ -7,6 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import text
+from starlette.datastructures import MutableHeaders
 
 from . import auth, projects, runs
 from .db import Session
@@ -35,26 +36,40 @@ CSP = (
 )
 
 
-@app.middleware("http")
-async def security_headers(request: Request, call_next):
-    response = await call_next(request)
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    if request.url.path != "/api/docs":  # the docs page loads its viewer from a CDN
-        response.headers["Content-Security-Policy"] = CSP
-    if settings.production:
-        response.headers["Strict-Transport-Security"] = "max-age=31536000"
-    return response
+class SecurityHeaders:
+    """Plain ASGI: Starlette's function middleware logs an error whenever a visitor leaves mid-request."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        async def send_with_headers(message):
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                headers["X-Content-Type-Options"] = "nosniff"
+                headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+                if scope["path"] != "/api/docs":  # the docs page loads its viewer from a CDN
+                    headers["Content-Security-Policy"] = CSP
+                if settings.production:
+                    headers["Strict-Transport-Security"] = "max-age=31536000"
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
+
+
+app.add_middleware(SecurityHeaders)
 
 
 @app.exception_handler(RequestValidationError)
 async def readable_validation(_: Request, error: RequestValidationError) -> JSONResponse:
     """One sentence per problem, keyed by field, so forms can show it in place."""
-    fields = {}
+    fields, sentences = {}, []
     for e in error.errors():
         name = next((str(p) for p in reversed(e["loc"]) if isinstance(p, str)), "body")
         fields[name] = e["msg"].removeprefix("Value error, ")
-    return JSONResponse({"detail": "; ".join(f"{k}: {v}" for k, v in fields.items()), "fields": fields}, 422)
+        # Our own messages are full sentences; the library's need the field named.
+        sentences.append(fields[name] if e["type"] == "value_error" else f"{name}: {fields[name]}")
+    return JSONResponse({"detail": "; ".join(sentences), "fields": fields}, 422)
 
 
 @app.get("/api/health", tags=["system"])

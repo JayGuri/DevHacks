@@ -12,7 +12,7 @@ from typing import Annotated, Literal
 import numpy as np
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationInfo, field_validator, model_validator
 from sqlalchemy import select
 
 from .auth import CurrentUser, Db, Viewer, optional_user
@@ -70,10 +70,15 @@ class RunConfig(BaseModel):
             raise ValueError("Buffer size cannot exceed the number of clients")
         if self.privacy and self.aggregator not in PRIVATE_AGGREGATORS:
             raise ValueError("Private runs support the plain average and trimmed mean only")
-        if self.privacy and self.epsilon_budget and epsilon(1, self.noise_multiplier) > self.epsilon_budget:
-            least = ceil(epsilon(1, self.noise_multiplier))
-            raise ValueError(f"The budget is too small: one round at this noise already costs about {least}")
         return self
+
+    @field_validator("epsilon_budget")
+    @classmethod
+    def budget_covers_a_round(cls, budget: float | None, info: ValidationInfo):
+        noise = info.data.get("noise_multiplier")
+        if budget and noise and info.data.get("privacy") and (least := epsilon(1, noise)) > budget:
+            raise ValueError(f"The budget is too small: one round at this noise already costs about {ceil(least)}")
+        return budget
 
 
 class RunIn(BaseModel):

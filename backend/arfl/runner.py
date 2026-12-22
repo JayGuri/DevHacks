@@ -3,11 +3,13 @@
 import logging
 import time
 from collections import deque
+from contextlib import suppress
 from datetime import timedelta
 from threading import Condition, Thread
 
 import numpy as np
 from sqlalchemy import delete, select, update
+from sqlalchemy.orm.exc import StaleDataError
 
 from .db import Member, Project, Run, Session, User, now
 from .engine.model import Array
@@ -186,7 +188,8 @@ class Manager:
                 run.twin = _pack(live.sim.twin) if live.sim.has_twin else None
             if live.status not in ACTIVE:
                 run.finished_at = now()
-            db.commit()
+            with suppress(StaleDataError):  # the run was deleted while we were saving
+                db.commit()
 
     # -- controls ------------------------------------------------------------------------
 

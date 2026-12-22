@@ -206,3 +206,26 @@ for (const width of [360, 768, 1440]) {
     }
   });
 }
+
+test("a tapped update explains itself without pushing a phone page sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/");
+  await page.locator(".replay .job").nth(5).waitFor({ state: "attached" });
+  await page.getByRole("button", { name: "Pause" }).click();
+  const ends = page.locator(".replay .tracks .job > :last-child"); // the mark where each update arrived
+  const count = await ends.count();
+  for (const i of [0, Math.floor(count / 2), count - 1]) {
+    await ends.nth(i).scrollIntoViewIfNeeded();
+    const mark = (await ends.nth(i).boundingBox())!;
+    await page.mouse.move(mark.x + mark.width / 2, mark.y + mark.height / 2);
+    await expect(page.locator(".replay .tracks .tip")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  }
+});
+
+test("the front page still works when the recording cannot load", async ({ page }) => {
+  await page.route("**/demo.json", (route) => route.fulfill({ status: 503, body: "down" }));
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Start a run now" })).toBeVisible();
+  await expect(page.locator(".replay")).toHaveCount(0);
+});

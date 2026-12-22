@@ -59,3 +59,9 @@ export const REASONS: Record<UpdateEvent["reason"], string> = {
 export const nodeName = (node: NodeInfo) => (node.kind === "live" ? (node.owner ?? "Browser") : `Device ${Number(node.id.slice(1))}`);
 export const KIND: Record<NodeInfo["kind"], string> = { honest: "Honest", slow: "Honest, slow", byzantine: "Attacker", live: "Person" };
 export const late = (rounds: number) => (rounds === 0 ? "on time" : `${plural(rounds, "round")} late`);
+
+/** Place a tip at `x`, shifted by the same share of its own width so it always stays inside the chart. */
+export const tipAt = (x: number, width: number) => {
+  const share = Math.min(Math.max(x / width, 0), 1) * 100;
+  return { left: `${share}%`, transform: `translateX(-${share}%)` };
+};

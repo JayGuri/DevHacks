@@ -122,6 +122,7 @@ export function useRun(id: string) {
   useEffect(() => {
     if (stream === null) return;
     let retry: ReturnType<typeof setTimeout>;
+    let ended = false;
     const source = new EventSource(`/api/runs/${id}/stream?after=${stream}`);
     source.onopen = () => setConnected(true);
     source.onerror = () => {
@@ -131,7 +132,7 @@ export function useRun(id: string) {
       if (source.readyState !== EventSource.CLOSED) return;
       const again = async () => {
         await reload();
-        retry = setTimeout(again, 4000); // cancelled when the new stream replaces this effect
+        if (!ended) retry = setTimeout(again, 4000);
       };
       retry = setTimeout(again, 1500);
     };
@@ -149,6 +150,7 @@ export function useRun(id: string) {
       void reload();
     });
     return () => {
+      ended = true; // the page closed, or a new stream replaces this one
       clearTimeout(retry);
       source.close();
     };

@@ -103,7 +103,7 @@ export function TakePart({ run, detecting }: { run: Run; detecting: boolean }) {
       <Problem error={send.error} />
       <div className="actions">
         <button className="button" disabled={!ready || send.busy || run.status !== "running"} onClick={() => send.run()}>{send.busy ? "Training in your browser…" : "Train and send"}</button>
-        {run.status !== "running" && <span className="soft">Resume the run to send an update.</span>}
+        {run.status !== "running" && <span className="soft">{run.status === "queued" ? "You can send once the run starts." : run.role === "lead" ? "Resume the run to send an update." : "The run is paused. You can send once the lead resumes it."}</span>}
       </div>
       <div role="status">
         {sent && (verdict

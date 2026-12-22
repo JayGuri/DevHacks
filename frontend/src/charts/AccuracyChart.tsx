@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { percent } from "../format";
+import { percent, tipAt } from "../format";
 import { useWidth } from "../ui";
 
 export interface Series {
@@ -92,7 +92,7 @@ export function AccuracyChart({ series, rounds, marks = [], height = 260, label 
           </svg>
         )}
         {at !== null && (
-          <div className="tip" style={{ left: Math.min(Math.max(x(at), 90), width - 90), top: 0 }}>
+          <div className="tip" style={{ ...tipAt(x(at), width), top: 0 }}>
             <strong>Round {at}</strong>
             {values.map(({ s, v }) => <span key={s.name}><i style={{ background: s.color }} />{s.name}<b>{percent(v)}</b></span>)}
           </div>

@@ -8,15 +8,16 @@ import { Problem, useSession } from "../ui";
 
 function Replay() {
   const [demo, setDemo] = useState<{ nodes: NodeInfo[]; events: RunEvent[] }>();
+  const [failed, setFailed] = useState(false);
   const [seen, setSeen] = useState(0);
   const [playing, setPlaying] = useState(() => !matchMedia("(prefers-reduced-motion: reduce)").matches);
   useEffect(() => {
     let gone = false;
-    fetch("/demo.json").then((r) => r.json()).then((d) => {
+    fetch("/demo.json").then((r) => (r.ok ? r.json() : Promise.reject(r))).then((d) => {
       if (gone) return;
       setDemo(d);
       setSeen(matchMedia("(prefers-reduced-motion: reduce)").matches ? d.events.length : 90);
-    }, () => {});
+    }).catch(() => gone || setFailed(true));
     return () => { gone = true; };
   }, []);
   const total = demo?.events.length ?? 0;
@@ -28,8 +29,10 @@ function Replay() {
   }, [playing, total, done]);
   const events = useMemo(() => demo?.events.slice(0, seen) ?? [], [demo, seen]);
   const rounds = events.filter((e): e is RoundEvent => e.type === "round");
+  if (failed) return null; // the page reads fine without the recording
   return (
     <section className="sheet replay stack" aria-label="Recorded training run" style={{ minHeight: "54rem" }}>
+      {!demo && <p className="soft" role="status">Loading a recorded run…</p>}
       {demo && (
         <>
           <header className="title">

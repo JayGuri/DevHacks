@@ -181,7 +181,7 @@ td a { font-weight: 600; }
 .end .value { fill: var(--ink); font: 700 1.15rem var(--head); }
 .legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; font-size: 0.925rem; margin-bottom: 0.5rem; }
 .legend span, .key { display: inline-flex; align-items: center; gap: 0.5rem; }
-.tip { position: absolute; transform: translateX(-50%); z-index: 5; pointer-events: none; width: max-content; max-width: 17rem; background: var(--ink); color: var(--surface); border-radius: 6px; padding: 0.5rem 0.75rem; font-size: 0.9rem; line-height: 1.4; display: grid; gap: 0.15rem; }
+.tip { position: absolute; z-index: 5; pointer-events: none; width: max-content; max-width: min(17rem, 100%); background: var(--ink); color: var(--surface); border-radius: 6px; padding: 0.5rem 0.75rem; font-size: 0.9rem; line-height: 1.4; display: grid; gap: 0.15rem; }
 .tip span { display: flex; align-items: center; gap: 0.45rem; }
 .tip b { margin-left: auto; padding-left: 0.75rem; font-variant-numeric: tabular-nums; }
 .tip i { width: 0.6rem; height: 0.6rem; border-radius: 50%; }

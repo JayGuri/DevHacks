@@ -1,7 +1,7 @@
 import { Ban, CircleUser, Skull, Turtle } from "lucide-react";
 import { memo, useMemo, useState } from "react";
 import type { NodeInfo, RoundEvent, RunEvent, UpdateEvent } from "../api";
-import { KIND, late, nodeName, REASONS } from "../format";
+import { KIND, late, nodeName, REASONS, tipAt } from "../format";
 import { useWidth } from "../ui";
 
 const ROW = 30;
@@ -97,7 +97,7 @@ export const Timetable = memo(function Timetable({ nodes, events, live, selected
             </svg>
           )}
           {hover && row.has(hover.node) && (
-            <div className="tip" style={{ left: Math.min(Math.max(x(hover.end), 120), Math.max(width - 120, 120)), top: HEAD + (row.get(hover.node)! + 1) * ROW }}>
+            <div className="tip" style={{ ...tipAt(x(hover.end), width), top: HEAD + (row.get(hover.node)! + 1) * ROW }}>
               <strong>{nodeName(nodes[row.get(hover.node)!])}, {late(hover.staleness)}</strong>
               <span>{REASONS[hover.reason]}</span>
               {hover.norm > 0 && <span>Agreement with the others<b>{hover.alignment.toFixed(2)}</b></span>}

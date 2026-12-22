@@ -31,9 +31,9 @@ def sensitivity(method: str, n: int, clip: float, byzantine_fraction: float) -> 
 
 def expected_contributions(rounds: int, buffer_size: int, clients: int, slow_fraction: float) -> int:
     """Roughly how often the busiest device contributes. Slow ones take part a quarter as often,
-    and the quickest about 25% more than the average fast one."""
+    and the quickest about 25% more than the average fast one. Never more than once a round."""
     per_round = buffer_size / (clients * (1 - 0.75 * slow_fraction))
-    return max(1, round(1.25 * rounds * per_round))
+    return min(rounds, max(1, round(1.25 * rounds * per_round)))
 
 
 def _phi(x: float) -> float:

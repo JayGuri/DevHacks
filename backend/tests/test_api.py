@@ -9,6 +9,7 @@ from conftest import QUICK, finish
 from fastapi.testclient import TestClient
 
 from arfl.db import Project, Run, Session, User, now
+from arfl.engine.privacy import epsilon
 from arfl.main import app
 from arfl.runner import manager
 
@@ -319,10 +320,14 @@ def test_full_projects_refuse_instead_of_deleting(lead, project, monkeypatch):
 
 def test_privacy_budget_is_checked_before_starting(lead, project):
     refused = start(lead, project, privacy=True, noise_multiplier=0.3, epsilon_budget=5)
-    assert refused.status_code == 422 and "too small" in refused.json()["detail"]
+    problem = refused.json()
+    assert refused.status_code == 422 and problem["detail"].startswith("The budget is too small")
+    assert "epsilon_budget" in problem["fields"]
     query = {"noise": 1, "rounds": 40, "buffer_size": 12, "clients": 24, "slow_fraction": 0.25}
     free = lead.get("/api/privacy/estimate", params=query).json()
     capped = lead.get("/api/privacy/estimate", params=query | {"budget": 20}).json()
+    everyone = lead.get("/api/privacy/estimate", params=query | {"clients": 12}).json()
+    assert everyone["epsilon"] == round(epsilon(40, 1), 1)  # at most one contribution a round
     assert free["rounds"] == 40 and capped["rounds"] < 40 and capped["epsilon"] <= 20
 
 

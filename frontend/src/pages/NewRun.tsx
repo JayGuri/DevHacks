@@ -101,8 +101,8 @@ export function NewRun({ projectId, onClose }: { projectId: string; onClose: () 
             <Field label="Random seed" hint={c.privacy ? "Fixes the data and timing. The privacy noise is always different." : "The same seed and settings give the same run, unless someone changes the defence or takes part."}>{(p) => <input {...p} type="number" min={0} max={2147483648} required value={c.seed} onChange={(e) => set({ seed: Number(e.target.value) })} />}</Field>
           </div>
         </details>
-        {start.error?.runId ? <p className="note">You already have a run in progress. <Link to={`/runs/${start.error.runId}`}>Open it</Link></p> : <Problem error={start.error} />}
-        <div className="actions"><button className="button" disabled={start.busy}>Start run</button><button type="button" className="button quiet" onClick={onClose}>Cancel</button></div>
+        {start.error?.runId ? <p className="note">You already have a run in progress. <Link to={`/runs/${start.error.runId}`}>Open it</Link></p> : !start.error?.fields.epsilon_budget && <Problem error={start.error} />}
+        <div className="actions"><button className="button" disabled={start.busy || (c.privacy && cost?.rounds === 0)}>Start run</button><button type="button" className="button quiet" onClick={onClose}>Cancel</button></div>
       </form>
     </Dialog>
   );
