@@ -1,8 +1,23 @@
+import os
 import secrets
 from pathlib import Path
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _local_secret(file: Path) -> str:
+    """Read the development secret, creating it on first use. Only its owner may read it."""
+    file.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    try:
+        with os.fdopen(os.open(file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as new:
+            new.write(secrets.token_hex(32))
+    except FileExistsError:
+        file.chmod(0o600)
+    secret = file.read_text().strip()
+    if len(secret) < 32:
+        raise ValueError(f"{file} is damaged. Delete it and a new one will be made.")
+    return secret
 
 
 class Settings(BaseSettings):
@@ -26,11 +41,7 @@ class Settings(BaseSettings):
         if self.production and len(self.session_secret) < 32:
             raise ValueError("SESSION_SECRET must be set to at least 32 characters in production")
         if not self.session_secret:
-            file = Path(self.session_secret_file)
-            if not file.is_file():
-                file.parent.mkdir(parents=True, exist_ok=True)
-                file.write_text(secrets.token_hex(32))
-            self.session_secret = file.read_text().strip()
+            self.session_secret = _local_secret(Path(self.session_secret_file))
         # Hosts hand out postgres:// URLs; SQLAlchemy needs the driver named.
         for prefix in ("postgres://", "postgresql://"):
             if self.database_url.startswith(prefix):
