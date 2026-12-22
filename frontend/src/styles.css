@@ -318,6 +318,8 @@ main.bleed { max-width: none; padding: 0; }
 
 @media (max-width: 60rem) {
   .split { grid-template-columns: 1fr; }
+}
+@media (max-width: 60rem) and (orientation: portrait) {
   .chapter { align-items: flex-end; padding-bottom: 5.5rem; }
   .chapter.hero { align-items: flex-start; padding-top: 6.25rem; }
   .chapter h1 { font-size: clamp(2.1rem, 9.4vw, 3.2rem); }
@@ -342,8 +344,23 @@ main.bleed { max-width: none; padding: 0; }
   .runs .main { grid-area: 1 / 3; font-size: 1.15rem; }
   .runs .setup { grid-area: 2 / 2 / 2 / 4; }
   .runs .state { grid-area: 3 / 2 / 4 / 4; }
-  .runs .twin { grid-area: 3 / 2 / 4 / 4; color: var(--soft); }
+  .runs .twin { grid-area: 4 / 2 / 5 / 4; text-align: left; color: var(--soft); }
+  .hero .actions { gap: 0.5rem; } .hero .actions .big { padding-inline: 1.05rem; font-size: 1.0625rem; }
+  .arena-labels b { padding: 0.25rem 0.6rem 0.3rem; font-size: 1.25rem; } .arena-labels small { font-size: 0.75rem; }
+  .crowd { gap: 0; padding-inline: 1.25rem; } .crowd .bot { flex: 0 1 auto; min-width: 0; height: auto; }
   .sheet { padding: 1rem; }
+}
+@media (max-width: 23rem) { .hero .actions .big { padding-inline: 0.75rem; font-size: 1rem; } }
+@media (max-height: 30rem) and (orientation: landscape) { /* a phone on its side */
+  .chapter { padding-block: 4rem 1rem; }
+  .chapter > div { gap: 0.6rem; max-width: 46vw; }
+  .chapter:not(.hero) > div { padding: 1rem 1.25rem; border-radius: 20px; }
+  .chapter h1 { font-size: 1.9rem; } .chapter h2 { font-size: 1.6rem; } .chapter p { font-size: 1rem; }
+  .versus dd { font-size: 2rem; }
+}
+@media (pointer: coarse) { /* room for a fingertip */
+  input[type="checkbox"], input[type="radio"] { width: 1.5rem; height: 1.5rem; }
+  .site a, .runs a, main > a:first-child { display: inline-block; padding-block: 0.35rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-property: opacity, background, color !important; }

@@ -195,7 +195,7 @@ test("the keyboard alone is enough to take part and read a verdict", async ({ pa
   await expect(page.locator("h1")).toBeFocused();
 });
 
-for (const width of [360, 768, 1440]) {
+for (const width of [320, 360, 768, 1440]) {
   test(`no page scrolls sideways at ${width}px, in either theme`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     for (const path of ["/", "/learn", "/projects", "/signin", "/signup", "/nowhere"]) {

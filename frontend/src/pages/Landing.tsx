@@ -34,7 +34,7 @@ export function Landing() {
 
   useEffect(() => {
     setMounted(true); // the 3D view exists only in browsers, not in the prerendered page
-    const list = matchMedia("(min-width: 60rem)");
+    const list = matchMedia("(min-width: 60rem), (orientation: landscape)");
     const update = () => setWide(list.matches);
     update();
     list.addEventListener("change", update);
@@ -72,7 +72,7 @@ export function Landing() {
         <div className="scene">
           {mounted && cast && (
             <Suspense fallback={null}>
-              <Arena nodes={cast} selected={joined ? "you" : null} paused={!playing} won={done} events={events} shield twin chapter={CHAPTERS[chapter]} shift={wide ? 0.22 : 0} drop={wide ? 0 : chapter === 0 ? 0.245 : -0.14} fallback={<Crowd />} />
+              <Arena nodes={cast} selected={joined ? "you" : null} paused={!playing} won={done} events={events} shield twin chapter={CHAPTERS[chapter]} shift={wide ? 0.22 : 0} drop={wide ? 0 : chapter === 0 ? 0.285 : chapter === 2 || joined ? -0.31 : -0.14} fallback={<Crowd />} />
             </Suspense>
           )}
           {nodes && (

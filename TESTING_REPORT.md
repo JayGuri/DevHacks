@@ -10,7 +10,7 @@ What was run, on 22 and 23 December 2026, on Windows 11 with Python 3.12 and Nod
 | Interface unit tests, including training parity with Python | 5 passed |
 | Lint and types: Ruff, ESLint, TypeScript | Clean |
 | The same API tests against Postgres 17, in CI | 43 passed |
-| Browser journeys against the container with Postgres | 13 passed |
+| Browser journeys against the container with Postgres | 14 passed |
 | 30 quick pause-and-resume pairs over HTTP against the container | None lost |
 | Lighthouse on the front page and How it works, mobile | 100 for accessibility, best practices and SEO |
 | 3D scene on integrated graphics (Intel UHD), 1280 x 760 | 144 frames a second, slowest frame 14 ms, no console errors |
@@ -27,7 +27,7 @@ What was run, on 22 and 23 December 2026, on Windows 11 with Python 3.12 and Nod
 4. Wrong password, sign out, sign in, return to the page you came from.
 5. The live view recovers from a proxy error, and says so when access is lost.
 6. Taking part and reading a verdict with the keyboard alone.
-7. Six pages at 360, 768 and 1440 pixels in both themes, with no sideways scrolling.
+7. Six pages at 320, 360, 768 and 1440 pixels in both themes, with no sideways scrolling.
 8. On a phone, the note on any update stays inside the page.
 9. The front page still works when its recording cannot load.
 10. Public pages show at once while the server sleeps, and a run started meanwhile begins when it wakes.
@@ -51,11 +51,18 @@ in 55 seconds. Memory in normal use was about 105 MB. A real host's CPU may be s
 On https://arfl.vercel.app a guest started a run, watched it live, trained in the browser and had the update accepted,
 with no console errors. The first run took 24 seconds to open because the free server had gone to sleep.
 
+## Phones
+
+Every screen was walked through by touch at iPhone 13 size in WebKit, the engine Safari uses, and at Galaxy S9+ size in
+Chromium: starting a run, drawing, sending an update, stopping. No errors and no sideways scrolling. The front page was also
+checked with an iPhone on its side and on an iPad Mini. This found and fixed overlapping labels, text over the robots, cards
+hiding the robot they describe, and small tap targets.
+
 ## Not tested
 
 - Whether rate limits see each visitor's own address on the public site. The header logic has tests; the live setup was
   not probed.
-- Safari and Firefox. Only Chromium was driven.
+- Firefox, and Safari itself. WebKit was driven at phone size only.
 - The 3D scene on a physical phone. Phone sizes were checked with a laptop's graphics.
 - A screen reader. Names, roles and keyboard use were checked, but not by ear.
 - Many simultaneous viewers. The design expects tens, not thousands.
