@@ -673,7 +673,11 @@ export function createStage(canvas: HTMLCanvasElement, tooSlow: () => void): Sta
     const box = canvas.getBoundingClientRect();
     if (pointer.down) turnTo -= (e.clientX - pointer.lastX) * 0.007;
     pointer.lastX = e.clientX;
-    if (e.pointerType === "mouse") { pointer.x = ((e.clientX - box.left) / box.width) * 2 - 1; pointer.y = ((e.clientY - box.top) / box.height) * 2 - 1; }
+    if (e.pointerType === "mouse") {
+      // The pointer can be far outside the scene; the camera only leans so far.
+      pointer.x = THREE.MathUtils.clamp(((e.clientX - box.left) / box.width) * 2 - 1, -1, 1);
+      pointer.y = THREE.MathUtils.clamp(((e.clientY - box.top) / box.height) * 2 - 1, -1, 1);
+    }
   };
   const press = (e: PointerEvent) => { pointer.down = true; pointer.lastX = e.clientX; };
   const release = () => { pointer.down = false; };

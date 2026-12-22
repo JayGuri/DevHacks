@@ -32,7 +32,8 @@ A box is ticked only when its check has been run.
       Python, and an update sent from a real browser is accepted.
 - [x] **M7 Independent review.** A second agent critiques everything; findings are fixed and re-checked.
 - [x] **M8 Delivery.** Docker image, CI, free-tier deployment files, docs. *Check:* the image runs the full journey.
-- [ ] **M9 Public deployment.** Needs the owner's hosting account.
+- [x] **M9 Public deployment.** https://arfl.vercel.app, with the API on Render and data on Neon. *Check:* a guest run,
+      live updates and an accepted browser update on the public site.
 
 ## Risks
 

@@ -46,8 +46,15 @@ within a moment) and 11 smaller points. All were fixed, and the blocker has a te
 The container limited to a tenth of a CPU and 512 MB took about a minute to start and reached round 30 of 40
 in 55 seconds. Memory in normal use was about 105 MB. A real host's CPU may be slower.
 
+## Public site
+
+On https://arfl.vercel.app a guest started a run, watched it live, trained in the browser and had the update accepted,
+with no console errors. The first run took 24 seconds to open because the free server had gone to sleep.
+
 ## Not tested
 
+- Whether rate limits see each visitor's own address on the public site. The header logic has tests; the live setup was
+  not probed.
 - Safari and Firefox. Only Chromium was driven.
 - The 3D scene on a physical phone. Phone sizes were checked with a laptop's graphics.
 - A screen reader. Names, roles and keyboard use were checked, but not by ear.
