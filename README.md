@@ -235,5 +235,5 @@ is enough" (Baruch et al.). Full references are in [docs/ATTRIBUTION.md](docs/AT
 
 ## Licence
 
-[MIT](LICENSE). The datasets, fonts and libraries keep their own terms, listed in
+[MIT](LICENSE). The datasets, fonts and libraries keep their own terms; their sources are in
 [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md).
