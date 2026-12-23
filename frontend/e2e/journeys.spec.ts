@@ -233,7 +233,12 @@ test("the front page still works when the recording cannot load", async ({ page 
 test("public pages show at once while the server sleeps, and a run starts when it wakes", async ({ page }) => {
   let wake = () => {};
   const awake = new Promise<void>((done) => { wake = done; });
-  await page.route("**/api/**", async (route) => { await awake; await route.continue(); });
+  let refusals = 0; // while starting, the host also answers with its own error page
+  await page.route("**/api/**", async (route) => {
+    await awake;
+    if (refusals++ < 4) await route.fulfill({ status: 502, contentType: "text/html", body: "<h1>502</h1>" });
+    else await route.continue();
+  });
   await page.goto("/learn");
   await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
   await page.goto("/");

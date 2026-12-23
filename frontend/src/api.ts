@@ -54,7 +54,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function request(method: string, path: string, body?: unknown): Promise<Response> {
+export async function request(method: string, path: string, body?: unknown, giveUp = Date.now() + 90_000): Promise<Response> {
   const raw = body instanceof ArrayBuffer;
   let response: Response;
   try {
@@ -68,6 +68,11 @@ export async function request(method: string, path: string, body?: unknown): Pro
   }
   if (response.ok) return response;
   const problem = await response.json().catch(() => null);
+  // A 502 or 503 that isn't JSON is the host's own page: the sleeping server never saw the request, so send it again.
+  if (!problem && (response.status === 502 || response.status === 503) && Date.now() < giveUp) {
+    await new Promise((done) => setTimeout(done, 2500));
+    return request(method, path, body, giveUp);
+  }
   throw new ApiError(response.status, problem?.detail ?? "The server had a problem. Try again in a moment.", problem?.fields, problem?.run_id);
 }
 
