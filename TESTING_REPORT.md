@@ -51,6 +51,15 @@ in 55 seconds. Memory in normal use was about 105 MB. A real host's CPU may be s
 On https://arfl.vercel.app a guest started a run, watched it live, trained in the browser and had the update accepted,
 with no console errors. The first run took 24 seconds to open because the free server had gone to sleep.
 
+Repeated wrong passwords are refused after ten tries. The limit follows the visitor's own address, whether they come through
+Vercel or straight to Render, and forged address headers do not get round it. If the host answers with an error page while
+the server wakes, the site keeps trying for 90 seconds.
+
+## A clean copy
+
+A fresh clone from GitHub was set up by following the README, once with Docker and once without. Both started. The backend
+tests passed in it, and all 14 browser journeys passed against its Docker copy. Every link in the documents works.
+
 ## Phones
 
 Every screen was walked through by touch at iPhone 13 size in WebKit, the engine Safari uses, and at Galaxy S9+ size in
@@ -60,8 +69,6 @@ hiding the robot they describe, and small tap targets.
 
 ## Not tested
 
-- Whether rate limits see each visitor's own address on the public site. The header logic has tests; the live setup was
-  not probed.
 - Firefox, and Safari itself. WebKit was driven at phone size only.
 - The 3D scene on a physical phone. Phone sizes were checked with a laptop's graphics.
 - A screen reader. Names, roles and keyboard use were checked, but not by ear.
