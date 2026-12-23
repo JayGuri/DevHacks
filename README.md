@@ -235,4 +235,5 @@ is enough" (Baruch et al.). Full references are in [docs/ATTRIBUTION.md](docs/AT
 
 ## Licence
 
-No open-source licence has been chosen yet, so the usual copyright rules apply. Ask the team before reusing the code.
+[MIT](LICENSE). The datasets, fonts and libraries keep their own terms, listed in
+[docs/ATTRIBUTION.md](docs/ATTRIBUTION.md).
